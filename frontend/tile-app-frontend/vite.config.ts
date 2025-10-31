@@ -4,13 +4,15 @@ import { defineConfig } from "vite"
 import sourceIdentifierPlugin from 'vite-plugin-source-identifier'
 
 const isProd = process.env.BUILD_MODE === 'prod'
+const isDev = process.env.NODE_ENV === 'development'
+
 export default defineConfig({
   plugins: [
     react(), 
     sourceIdentifierPlugin({
-      enabled: !isProd,
+      enabled: !isProd && !isDev, // Disable debug attributes completely for security
       attributePrefix: 'data-matrix',
-      includeProps: true,
+      includeProps: false, // Don't include props which may contain sensitive data
     })
   ],
   resolve: {

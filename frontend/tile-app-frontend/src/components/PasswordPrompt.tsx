@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { X, Lock } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { SecurePasswordInput } from './SecurePasswordInput';
 
 interface PasswordPromptProps {
   isOpen: boolean;
@@ -21,16 +22,20 @@ export const PasswordPrompt: React.FC<PasswordPromptProps> = ({ isOpen, category
     const isValid = await onVerify(password);
     
     if (isValid) {
+      // Securely clear password from memory
       setPassword('');
       onClose();
     } else {
       setError('Incorrect password');
+      // Clear password on failed attempt for security
+      setPassword('');
     }
     
     setLoading(false);
   };
 
   const handleClose = () => {
+    // Securely clear password from memory
     setPassword('');
     setError('');
     onClose();
@@ -69,14 +74,14 @@ export const PasswordPrompt: React.FC<PasswordPromptProps> = ({ isOpen, category
               Enter password to access "<span className="font-medium">{categoryName}</span>"
             </p>
 
-            <input
-              type="password"
+            <SecurePasswordInput
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              onKeyPress={(e) => e.key === 'Enter' && handleSubmit()}
+              onChange={setPassword}
+              onSubmit={handleSubmit}
               placeholder="Password"
               className="w-full px-3 py-2 text-base border border-gray-300 dark:border-gray-600 rounded-lg dark:bg-gray-700 mb-4 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
               autoFocus
+              disabled={loading}
             />
 
             {error && (

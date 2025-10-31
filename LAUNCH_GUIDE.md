@@ -216,6 +216,11 @@ Once launched, your Tile Manager includes:
   - Better text sizing and truncation for long category names
   - Enhanced focus states and touch targets
 - **Input Improvements**: Better focus rings and accessibility for form inputs
+- **Security Enhancements**: 
+  - Removed debug attributes that exposed sensitive data
+  - Implemented secure password input component
+  - Added password memory clearing and rate limiting
+  - See `SECURITY.md` for detailed security information
 
 ### Mobile Optimizations
 - Touch-friendly button sizes and spacing

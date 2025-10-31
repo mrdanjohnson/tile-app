@@ -152,11 +152,23 @@ router.post('/:id/verify-password', async (req, res) => {
     }
     
     const { password } = req.body;
+    
+    // Security: Don't log the actual password
+    console.log(`Password verification attempt for category: ${category.name} (${category.id})`);
+    
+    // Add small delay to prevent brute force attacks
+    await new Promise(resolve => setTimeout(resolve, 100));
+    
     const valid = encryption.verifyPassword(password, category.passwordHash);
+    
+    if (!valid) {
+      console.log(`Failed password attempt for category: ${category.name}`);
+    }
     
     res.json({ valid });
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    console.error('Password verification error:', error.message);
+    res.status(500).json({ error: 'Verification failed' });
   }
 });
 

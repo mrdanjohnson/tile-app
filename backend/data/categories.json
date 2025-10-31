@@ -1,0 +1,37 @@
+[
+  {
+    "id": "default",
+    "name": "General",
+    "protected": false,
+    "passwordHash": null,
+    "createdAt": "2025-10-30T22:00:00.000Z"
+  },
+  {
+    "id": "demo-cat-1",
+    "name": "Work",
+    "protected": false,
+    "passwordHash": null,
+    "createdAt": "2025-10-30T22:30:00.000Z"
+  },
+  {
+    "id": "1761867823778-2obov",
+    "name": "Family",
+    "protected": false,
+    "passwordHash": null,
+    "createdAt": "2025-10-30T23:43:43.778Z"
+  },
+  {
+    "id": "1761867828600-lml8lp",
+    "name": "Bible",
+    "protected": false,
+    "passwordHash": null,
+    "createdAt": "2025-10-30T23:43:48.600Z"
+  },
+  {
+    "id": "1761868907505-ebsbm",
+    "name": "Personal",
+    "protected": true,
+    "passwordHash": "736e537f0f664a3d8208e88c114f2c5a16fff5800e5c146b0b83b1c43213d003",
+    "createdAt": "2025-10-31T00:01:47.506Z"
+  }
+]

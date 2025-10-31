@@ -21,6 +21,7 @@ const AppContent: React.FC = () => {
     setCurrentTileIndex,
     refreshTiles,
     toggleFavorite,
+    deleteTile,
     verifyPassword,
   } = useApp();
 
@@ -133,31 +134,42 @@ const AppContent: React.FC = () => {
     setEditingTile(null);
   };
 
+  const handleDeleteTile = async (id: string) => {
+    await deleteTile(id);
+    // If we deleted the current tile and there are still tiles, adjust the index
+    const newTiles = tiles.filter(tile => tile.id !== id && tile.categoryId === currentCategoryId);
+    if (newTiles.length > 0 && currentTileIndex >= newTiles.length) {
+      setCurrentTileIndex(newTiles.length - 1);
+    } else if (newTiles.length === 0) {
+      setCurrentTileIndex(0);
+    }
+  };
+
   const currentCategory = categories.find(c => c.id === currentCategoryId);
   const currentTile = currentTiles[currentTileIndex];
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-screen bg-gray-100 dark:bg-gray-900">
-        <div className="text-xl font-semibold text-gray-700 dark:text-gray-300">Loading...</div>
+      <div className="flex items-center justify-center h-screen bg-gray-50 dark:bg-slate-950">
+        <div className="text-xl font-semibold text-gray-700 dark:text-slate-300">Loading...</div>
       </div>
     );
   }
 
   return (
-    <div {...swipeHandlers} className="h-screen bg-gray-100 dark:bg-gray-900 overflow-hidden">
+    <div {...swipeHandlers} className="h-screen bg-gray-50 dark:bg-slate-950 overflow-hidden">
       {/* Header */}
-      <header className="bg-white dark:bg-gray-800 shadow-sm px-4 py-3 flex items-center justify-between">
+      <header className="bg-white dark:bg-slate-900 border-b border-gray-200 dark:border-slate-800 px-4 py-3 flex items-center justify-between">
         <div className="flex items-center space-x-4">
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Tile Manager</h1>
+          <h1 className="text-2xl font-bold text-gray-900 dark:text-slate-100">Tile Manager</h1>
           <div className="flex items-center space-x-2">
             <button
               onClick={() => handleCategorySwipe('left')}
-              className="p-1 hover:bg-gray-100 dark:hover:bg-gray-700 rounded"
+              className="p-1 hover:bg-gray-100 dark:hover:bg-slate-800 rounded"
             >
-              <ChevronLeft className="w-5 h-5" />
+              <ChevronLeft className="w-5 h-5 text-gray-600 dark:text-slate-400" />
             </button>
-            <span className="text-sm text-gray-600 dark:text-gray-400">
+            <span className="text-sm text-gray-600 dark:text-slate-400">
               {currentCategory?.name || 'Unknown'}
             </span>
             <button
@@ -192,6 +204,7 @@ const AppContent: React.FC = () => {
               tile={currentTile}
               onEdit={handleEditTile}
               onToggleFavorite={toggleFavorite}
+              onDelete={handleDeleteTile}
             />
             
             {/* Tile Navigation Indicators */}
@@ -200,25 +213,25 @@ const AppContent: React.FC = () => {
                 <button
                   onClick={() => handleTileSwipe('down')}
                   disabled={currentTileIndex === 0}
-                  className="p-2 bg-white dark:bg-gray-800 rounded-full shadow-lg disabled:opacity-30"
+                  className="p-2 bg-white dark:bg-slate-800 rounded-full shadow-lg disabled:opacity-30"
                 >
-                  <ChevronUp className="w-5 h-5" />
+                  <ChevronUp className="w-5 h-5 text-gray-600 dark:text-slate-400" />
                 </button>
-                <div className="text-sm text-gray-600 dark:text-gray-400 bg-white dark:bg-gray-800 px-3 py-1 rounded-full shadow">
+                <div className="text-sm text-gray-600 dark:text-slate-400 bg-white dark:bg-slate-800 px-3 py-1 rounded-full shadow">
                   {currentTileIndex + 1} / {currentTiles.length}
                 </div>
                 <button
                   onClick={() => handleTileSwipe('up')}
                   disabled={currentTileIndex === currentTiles.length - 1}
-                  className="p-2 bg-white dark:bg-gray-800 rounded-full shadow-lg disabled:opacity-30"
+                  className="p-2 bg-white dark:bg-slate-800 rounded-full shadow-lg disabled:opacity-30"
                 >
-                  <ChevronDown className="w-5 h-5" />
+                  <ChevronDown className="w-5 h-5 text-gray-600 dark:text-slate-400" />
                 </button>
               </div>
             )}
           </div>
         ) : (
-          <div className="h-full flex flex-col items-center justify-center text-gray-500 dark:text-gray-400">
+          <div className="h-full flex flex-col items-center justify-center text-gray-500 dark:text-slate-400">
             <p className="text-xl mb-4">No tiles in this category</p>
             <button
               onClick={handleNewTile}

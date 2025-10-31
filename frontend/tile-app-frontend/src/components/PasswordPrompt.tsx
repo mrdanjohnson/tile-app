@@ -58,19 +58,19 @@ export const PasswordPrompt: React.FC<PasswordPromptProps> = ({ isOpen, category
             exit={{ opacity: 0, scale: 0.95 }}
             className="fixed inset-0 flex items-center justify-center p-4 z-50"
           >
-            <div className="w-full max-w-md bg-white dark:bg-gray-800 rounded-lg shadow-xl p-6"
+            <div className="w-full max-w-md bg-white dark:bg-slate-900 rounded-lg shadow-xl p-6 border dark:border-slate-700"
           >
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center space-x-2 flex-1 min-w-0">
                 <Lock className="w-5 h-5 text-blue-600 flex-shrink-0" />
-                <h2 className="text-lg sm:text-xl font-bold truncate">Protected Category</h2>
+                <h2 className="text-lg sm:text-xl font-bold truncate text-gray-900 dark:text-slate-100">Protected Category</h2>
               </div>
-              <button onClick={handleClose} className="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded flex-shrink-0">
-                <X className="w-5 h-5" />
+              <button onClick={handleClose} className="p-2 hover:bg-gray-100 dark:hover:bg-slate-800 rounded flex-shrink-0">
+                <X className="w-5 h-5 text-gray-600 dark:text-slate-400" />
               </button>
             </div>
 
-            <p className="text-gray-600 dark:text-gray-400 mb-4 text-sm sm:text-base">
+            <p className="text-gray-600 dark:text-slate-400 mb-4 text-sm sm:text-base">
               Enter password to access "<span className="font-medium">{categoryName}</span>"
             </p>
 
@@ -79,7 +79,7 @@ export const PasswordPrompt: React.FC<PasswordPromptProps> = ({ isOpen, category
               onChange={setPassword}
               onSubmit={handleSubmit}
               placeholder="Password"
-              className="w-full px-3 py-2 text-base border border-gray-300 dark:border-gray-600 rounded-lg dark:bg-gray-700 mb-4 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              className="w-full px-3 py-2 text-base border border-gray-300 dark:border-slate-600 rounded-lg dark:bg-slate-800 mb-4 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-gray-900 dark:text-slate-100"
               autoFocus
               disabled={loading}
             />
@@ -91,7 +91,7 @@ export const PasswordPrompt: React.FC<PasswordPromptProps> = ({ isOpen, category
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-end space-y-2 sm:space-y-0 sm:space-x-3">
               <button
                 onClick={handleClose}
-                className="px-4 py-2 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg order-2 sm:order-1"
+                className="px-4 py-2 text-gray-700 dark:text-slate-300 hover:bg-gray-100 dark:hover:bg-slate-800 rounded-lg order-2 sm:order-1"
               >
                 Cancel
               </button>

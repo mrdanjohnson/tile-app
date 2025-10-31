@@ -95,5 +95,47 @@
     "createdAt": "2025-10-31T00:07:43.795Z",
     "updatedAt": "2025-10-31T00:07:43.795Z",
     "favorite": false
+  },
+  {
+    "id": "1761870448979-rpy0lq",
+    "title": "Swimming Beth",
+    "categoryId": "1761868907505-ebsbm",
+    "contentType": "image",
+    "content": {
+      "imagePath": "/uploads/images/1761870448960-xdby7e.png",
+      "caption": ""
+    },
+    "tags": [],
+    "createdAt": "2025-10-31T00:27:28.979Z",
+    "updatedAt": "2025-10-31T00:27:28.979Z",
+    "favorite": false
+  },
+  {
+    "id": "1761870548362-vtrig",
+    "title": "Farmer Beth",
+    "categoryId": "1761868907505-ebsbm",
+    "contentType": "image",
+    "content": {
+      "imagePath": "/uploads/images/1761870548354-7urumi.png",
+      "caption": ""
+    },
+    "tags": [],
+    "createdAt": "2025-10-31T00:29:08.362Z",
+    "updatedAt": "2025-10-31T00:29:08.362Z",
+    "favorite": false
+  },
+  {
+    "id": "1761871775654-g2wms",
+    "title": "Hotel Beth",
+    "categoryId": "1761868907505-ebsbm",
+    "contentType": "image",
+    "content": {
+      "imagePath": "/uploads/images/1761871775637-zpfp1r.png",
+      "caption": ""
+    },
+    "tags": [],
+    "createdAt": "2025-10-31T00:49:35.654Z",
+    "updatedAt": "2025-10-31T00:49:35.654Z",
+    "favorite": false
   }
 ]

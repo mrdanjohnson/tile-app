@@ -313,13 +313,13 @@ export const EditModal: React.FC<EditModalProps> = ({ tile, isOpen, categoryId, 
             exit={{ opacity: 0, scale: 0.95 }}
             className="fixed inset-0 flex items-center justify-center p-4 z-50"
           >
-            <div className="w-full max-w-2xl bg-white dark:bg-gray-800 rounded-lg shadow-xl overflow-hidden flex flex-col max-h-[90vh]"
+            <div className="w-full max-w-2xl bg-white dark:bg-slate-900 rounded-lg shadow-xl overflow-hidden flex flex-col max-h-[90vh] border dark:border-slate-700"
           >
             {/* Header */}
-            <div className="flex items-center justify-between p-4 border-b border-gray-200 dark:border-gray-700">
-              <h2 className="text-xl font-bold">{tile ? 'Edit Tile' : 'New Tile'}</h2>
-              <button onClick={onClose} className="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded">
-                <X className="w-5 h-5" />
+            <div className="flex items-center justify-between p-4 border-b border-gray-200 dark:border-slate-700">
+              <h2 className="text-xl font-bold text-gray-900 dark:text-slate-100">{tile ? 'Edit Tile' : 'New Tile'}</h2>
+              <button onClick={onClose} className="p-2 hover:bg-gray-100 dark:hover:bg-slate-800 rounded">
+                <X className="w-5 h-5 text-gray-600 dark:text-slate-400" />
               </button>
             </div>
 

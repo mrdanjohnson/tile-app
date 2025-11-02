@@ -28,6 +28,13 @@ export const iosSpring = {
     stiffness: 500,
     mass: 0.5,
   },
+  // Fast spring for card transitions
+  fast: {
+    type: "spring" as const,
+    damping: 35,
+    stiffness: 600,
+    mass: 0.4,
+  },
   // Elastic spring with slight overshoot
   elastic: {
     type: "spring" as const,
@@ -53,8 +60,9 @@ export const iosEasing = {
   emphasized: [0.2, 0.0, 0.0, 1.0] as const,
 };
 
-// Animation variants for different components
+// Animation variants for different components with directional support
 export const cardAnimations = {
+  // Default card animation
   initial: {
     scale: 0.95,
     opacity: 0,
@@ -79,6 +87,37 @@ export const cardAnimations = {
   tap: {
     scale: 0.98,
     transition: iosSpring.snappy,
+  },
+  // Directional animations for swipe gestures
+  slideDown: {
+    initial: { y: -100, opacity: 0, scale: 0.95 },
+    animate: { 
+      y: 0, 
+      opacity: 1, 
+      scale: 1,
+      transition: iosSpring.fast 
+    },
+    exit: { 
+      y: 100, 
+      opacity: 0, 
+      scale: 0.95,
+      transition: iosSpring.fast 
+    },
+  },
+  slideUp: {
+    initial: { y: 100, opacity: 0, scale: 0.95 },
+    animate: { 
+      y: 0, 
+      opacity: 1, 
+      scale: 1,
+      transition: iosSpring.fast 
+    },
+    exit: { 
+      y: -100, 
+      opacity: 0, 
+      scale: 0.95,
+      transition: iosSpring.fast 
+    },
   },
 };
 

@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { tilesApi, categoriesApi, settingsApi } from './api';
+import { offlineManager } from './offlineManager';
+import { categoriesApi } from './api'; // Keep for password verification
 import type { Tile, Category, Settings } from './types';
 
 interface AppContextType {
@@ -51,8 +52,8 @@ export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
 
   const refreshTiles = async () => {
     try {
-      const response = await tilesApi.getAll();
-      setTiles(response.data);
+      const tiles = await offlineManager.getTiles();
+      setTiles(tiles);
     } catch (err) {
       setError('Failed to load tiles');
       console.error(err);
@@ -61,8 +62,8 @@ export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
 
   const refreshCategories = async () => {
     try {
-      const response = await categoriesApi.getAll();
-      setCategories(response.data);
+      const categories = await offlineManager.getCategories();
+      setCategories(categories);
     } catch (err) {
       setError('Failed to load categories');
       console.error(err);
@@ -71,8 +72,10 @@ export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
 
   const refreshSettings = async () => {
     try {
-      const response = await settingsApi.get();
-      setSettings(response.data);
+      const settings = await offlineManager.getSettings();
+      if (settings) {
+        setSettings(settings);
+      }
     } catch (err) {
       setError('Failed to load settings');
       console.error(err);
@@ -81,7 +84,7 @@ export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
 
   const addTile = async (tile: Partial<Tile>) => {
     try {
-      await tilesApi.create(tile as any);
+      await offlineManager.createTile(tile as any);
       await refreshTiles();
     } catch (err) {
       setError('Failed to create tile');
@@ -91,7 +94,7 @@ export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
 
   const updateTile = async (id: string, tile: Partial<Tile>) => {
     try {
-      await tilesApi.update(id, tile);
+      await offlineManager.updateTile(id, tile);
       await refreshTiles();
     } catch (err) {
       setError('Failed to update tile');
@@ -101,7 +104,7 @@ export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
 
   const deleteTile = async (id: string) => {
     try {
-      await tilesApi.delete(id);
+      await offlineManager.deleteTile(id);
       await refreshTiles();
     } catch (err) {
       setError('Failed to delete tile');
@@ -111,8 +114,11 @@ export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
 
   const toggleFavorite = async (id: string) => {
     try {
-      await tilesApi.toggleFavorite(id);
-      await refreshTiles();
+      const tile = tiles.find(t => t.id === id);
+      if (tile) {
+        await offlineManager.updateTile(id, { favorite: !tile.favorite });
+        await refreshTiles();
+      }
     } catch (err) {
       setError('Failed to toggle favorite');
       throw err;
@@ -151,8 +157,8 @@ export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
 
   const updateSettings = async (updates: Partial<Settings>) => {
     try {
-      const response = await settingsApi.update(updates);
-      setSettings(response.data);
+      const updatedSettings = await offlineManager.updateSettings(updates);
+      setSettings(updatedSettings);
     } catch (err) {
       setError('Failed to update settings');
       throw err;

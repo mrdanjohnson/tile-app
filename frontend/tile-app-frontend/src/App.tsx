@@ -1,14 +1,18 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { Settings, Plus, ChevronLeft, ChevronRight, ChevronUp, ChevronDown } from 'lucide-react';
+import { Settings, Plus, ChevronLeft, ChevronRight, ChevronUp, ChevronDown, Radio } from 'lucide-react';
 import { AppProvider, useApp } from './AppContext';
 import { TileCard } from './components/TileCard';
 import { EditModal } from './components/EditModal';
 import { SettingsPanel } from './components/SettingsPanel';
 import { PasswordPrompt } from './components/PasswordPrompt';
 import { SearchModal } from './components/SearchModal';
+import { GlobalSearchModal } from './components/GlobalSearchModal';
 import { ToastContainer, useToast } from './components/Toast';
+import MatrixRain from './components/MatrixRain';
 import { useCardSwipe } from './hooks/useCardSwipe';
+import { offlineManager } from './offlineManager';
 import type { Tile } from './types';
+import type { SyncStatus } from './offlineDB';
 import './index.css';
 
 const AppContent: React.FC = () => {
@@ -35,6 +39,17 @@ const AppContent: React.FC = () => {
   const [unlockedCategories, setUnlockedCategories] = useState<Set<string>>(new Set());
   const [isTransitioning, setIsTransitioning] = useState(false);
   const [showSearchModal, setShowSearchModal] = useState(false);
+  const [showGlobalSearchModal, setShowGlobalSearchModal] = useState(false);
+  const [showSyncDetails, setShowSyncDetails] = useState(false);
+  const [matrixActive, setMatrixActive] = useState(false);
+  const [matrixTimer, setMatrixTimer] = useState<NodeJS.Timeout | null>(null);
+  const [syncStatus, setSyncStatus] = useState<SyncStatus>({
+    lastSync: 0,
+    pendingActions: 0,
+    isOnline: navigator.onLine,
+    isSyncing: false,
+    needsSync: false
+  });
   const [dragState, setDragState] = useState({
     isDragging: false,
     deltaX: 0,
@@ -59,6 +74,65 @@ const AppContent: React.FC = () => {
   useEffect(() => {
     setCurrentTileIndex(0);
   }, [currentCategoryId, setCurrentTileIndex]);
+
+  // Subscribe to sync status changes
+  useEffect(() => {
+    const unsubscribe = offlineManager.onSyncStatusChange(setSyncStatus);
+    return unsubscribe;
+  }, []);
+
+  // Close sync details when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (showSyncDetails) {
+        const target = event.target as Element;
+        if (!target.closest('[data-sync-panel]')) {
+          setShowSyncDetails(false);
+        }
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [showSyncDetails]);
+
+  // Handle Matrix effect timing - minimum 5 seconds
+  useEffect(() => {
+    if (syncStatus.isSyncing) {
+      // Start the matrix effect immediately when syncing begins
+      setMatrixActive(true);
+      
+      // Clear any existing timer
+      if (matrixTimer) {
+        clearTimeout(matrixTimer);
+      }
+      
+      // Set a timer for minimum 5 seconds
+      const timer = setTimeout(() => {
+        // Only stop if syncing has actually finished
+        if (!syncStatus.isSyncing) {
+          setMatrixActive(false);
+        }
+      }, 5000);
+      
+      setMatrixTimer(timer);
+    } else if (!syncStatus.isSyncing && matrixActive) {
+      // Syncing finished, but we might still be in the minimum 5-second window
+      // The timer will handle stopping the effect if it's been 5+ seconds
+      
+      // If no timer is running, stop immediately (this handles cases where sync took >5 seconds)
+      if (!matrixTimer) {
+        setMatrixActive(false);
+      }
+    }
+
+    return () => {
+      if (matrixTimer) {
+        clearTimeout(matrixTimer);
+        setMatrixTimer(null);
+      }
+    };
+  }, [syncStatus.isSyncing, matrixActive, matrixTimer]);
 
   const handleCategorySwipe = (direction: 'left' | 'right') => {
     const currentIndex = categories.findIndex(c => c.id === currentCategoryId);
@@ -182,6 +256,14 @@ const AppContent: React.FC = () => {
     info('Tile found', `Jumped to tile ${tileIndex + 1}`);
   };
 
+  const handleGlobalSearchSelect = (categoryId: string, tileIndex: number) => {
+    setCurrentCategoryId(categoryId);
+    setCurrentTileIndex(tileIndex);
+    setShowGlobalSearchModal(false);
+    const category = categories.find(c => c.id === categoryId);
+    info('Tile found', `Switched to ${category?.name || 'category'} - tile ${tileIndex + 1}`);
+  };
+
   const currentCategory = categories.find(c => c.id === currentCategoryId);
   const currentTile = currentTiles[currentTileIndex];
 
@@ -212,45 +294,138 @@ const AppContent: React.FC = () => {
       }}
     >
       {/* Fixed Header */}
-      <header className="bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl border-b border-gray-200/50 dark:border-slate-800/50 px-6 py-4 flex items-center justify-between relative z-10 shadow-lg shadow-black/5 dark:shadow-black/20 flex-shrink-0">
+      <header className="bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl border-b border-gray-200/50 dark:border-slate-800/50 px-4 py-3 flex items-center justify-between relative z-10 shadow-lg shadow-black/5 dark:shadow-black/20 flex-shrink-0">
         <div className="flex items-center justify-center flex-1">
-          <div className="flex items-center space-x-3 bg-gray-50/80 dark:bg-slate-800/80 backdrop-blur-sm rounded-2xl px-4 py-2 border border-gray-200/50 dark:border-slate-700/50">
+          <div className="flex items-center space-x-2 bg-gray-50/80 dark:bg-slate-800/80 backdrop-blur-sm rounded-xl px-3 py-1.5 border border-gray-200/50 dark:border-slate-700/50">
             <button
               onClick={() => handleCategorySwipe('left')}
-              className="p-2 hover:bg-white/80 dark:hover:bg-slate-700/80 rounded-xl transition-all duration-200"
+              className="p-1.5 hover:bg-white/80 dark:hover:bg-slate-700/80 rounded-lg transition-all duration-200"
             >
-              <ChevronLeft className="w-5 h-5 text-gray-600 dark:text-slate-400" />
+              <ChevronLeft className="w-4 h-4 text-gray-600 dark:text-slate-400" />
             </button>
             
-            <span className="text-base font-semibold text-gray-700 dark:text-slate-300 min-w-[120px] text-center">
+            <span className="text-sm font-semibold text-gray-700 dark:text-slate-300 min-w-[100px] text-center">
               {currentCategory?.name || 'Unknown'}
             </span>
             
             <button
               onClick={() => handleCategorySwipe('right')}
-              className="p-2 hover:bg-white/80 dark:hover:bg-slate-700/80 rounded-xl transition-all duration-200"
+              className="p-1.5 hover:bg-white/80 dark:hover:bg-slate-700/80 rounded-lg transition-all duration-200"
             >
-              <ChevronRight className="w-5 h-5 text-gray-600 dark:text-slate-400" />
+              <ChevronRight className="w-4 h-4 text-gray-600 dark:text-slate-400" />
             </button>
           </div>
         </div>
         
-        <div className="flex items-center space-x-3">
+        <div className="flex items-center space-x-2">
           <button
             onClick={handleNewTile}
-            className="p-3 bg-gradient-to-r from-blue-500 to-blue-600 text-white rounded-2xl shadow-lg shadow-blue-500/25 hover:shadow-xl hover:shadow-blue-500/30 transition-all duration-200"
+            className="p-2.5 bg-gradient-to-r from-blue-500 to-blue-600 text-white rounded-xl shadow-lg shadow-blue-500/25 hover:shadow-xl hover:shadow-blue-500/30 transition-all duration-200"
           >
-            <Plus className="w-5 h-5" />
+            <Plus className="w-4 h-4" />
+          </button>
+          
+          {/* Compact Sync Indicator */}
+          <button
+            data-sync-panel
+            onClick={() => setShowSyncDetails(!showSyncDetails)}
+            className={`p-2.5 rounded-xl shadow-sm transition-all duration-200 ${
+              syncStatus.isSyncing 
+                ? 'bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400' 
+                : syncStatus.isOnline 
+                  ? syncStatus.pendingActions > 0 
+                    ? 'bg-yellow-100 dark:bg-yellow-900/30 text-yellow-600 dark:text-yellow-400'
+                    : 'bg-green-100 dark:bg-green-900/30 text-green-600 dark:text-green-400'
+                  : 'bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400'
+            }`}
+            title={`${syncStatus.isSyncing ? 'Syncing...' : syncStatus.isOnline ? syncStatus.pendingActions > 0 ? `${syncStatus.pendingActions} pending` : 'Synced' : 'Offline'}`}
+          >
+            {syncStatus.isSyncing ? (
+              <div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin"></div>
+            ) : (
+              <Radio className="w-4 h-4" />
+            )}
           </button>
           
           <button
             onClick={() => setShowSettings(true)}
-            className="p-3 bg-gray-100/80 dark:bg-slate-700/80 backdrop-blur-sm rounded-2xl border border-gray-200/50 dark:border-slate-600/50 shadow-sm hover:shadow-md transition-all duration-200"
+            className="p-2.5 bg-gray-100/80 dark:bg-slate-700/80 backdrop-blur-sm rounded-xl border border-gray-200/50 dark:border-slate-600/50 shadow-sm hover:shadow-md transition-all duration-200"
           >
-            <Settings className="w-5 h-5 text-gray-600 dark:text-slate-400" />
+            <Settings className="w-4 h-4 text-gray-600 dark:text-slate-400" />
           </button>
         </div>
       </header>
+
+      {/* Sync Details Panel */}
+      {showSyncDetails && (
+        <div 
+          data-sync-panel
+          className="absolute top-16 right-4 bg-white/95 dark:bg-slate-800/95 backdrop-blur-xl border border-gray-200/50 dark:border-slate-700/50 rounded-xl p-4 min-w-64 z-50 shadow-xl"
+        >
+          <div className="space-y-3">
+            {/* Connection status */}
+            <div className="flex items-center justify-between">
+              <span className="text-sm text-gray-600 dark:text-slate-300">Connection</span>
+              <span className={`text-sm font-medium ${syncStatus.isOnline ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}>
+                {syncStatus.isOnline ? 'Online' : 'Offline'}
+              </span>
+            </div>
+
+            {/* Last sync */}
+            <div className="flex items-center justify-between">
+              <span className="text-sm text-gray-600 dark:text-slate-300">Last sync</span>
+              <span className="text-sm text-gray-900 dark:text-slate-100">
+                {syncStatus.lastSync === 0 ? 'Never' : (() => {
+                  const diff = Date.now() - syncStatus.lastSync;
+                  const minutes = Math.floor(diff / 60000);
+                  const hours = Math.floor(diff / 3600000);
+                  
+                  if (minutes < 1) return 'Just now';
+                  if (minutes < 60) return `${minutes}m ago`;
+                  if (hours < 24) return `${hours}h ago`;
+                  
+                  return new Date(syncStatus.lastSync).toLocaleDateString();
+                })()}
+              </span>
+            </div>
+
+            {/* Pending actions */}
+            {syncStatus.pendingActions > 0 && (
+              <div className="flex items-center justify-between">
+                <span className="text-sm text-gray-600 dark:text-slate-300">Pending changes</span>
+                <span className="text-sm text-yellow-600 dark:text-yellow-400 font-medium">
+                  {syncStatus.pendingActions}
+                </span>
+              </div>
+            )}
+
+            {/* Manual sync button */}
+            <div className="pt-2 border-t border-gray-200/50 dark:border-slate-700/50">
+              <button
+                onClick={async () => {
+                  if (syncStatus.isOnline && !syncStatus.isSyncing) {
+                    try {
+                      await offlineManager.forceSync();
+                      setShowSyncDetails(false);
+                    } catch (error) {
+                      console.error('Manual sync failed:', error);
+                    }
+                  }
+                }}
+                disabled={!syncStatus.isOnline || syncStatus.isSyncing}
+                className="w-full px-3 py-2 text-sm font-medium rounded-lg transition-colors
+                  disabled:opacity-50 disabled:cursor-not-allowed
+                  bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-800 hover:bg-blue-200 dark:hover:bg-blue-900/50"
+              >
+                {syncStatus.isSyncing ? 'Syncing...' : 'Force Sync'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Matrix Rain Animation - runs for minimum 5 seconds during sync */}
+      <MatrixRain isActive={matrixActive} />
 
       {/* Main Content Area - Card Container */}
       <main 
@@ -434,31 +609,39 @@ const AppContent: React.FC = () => {
         )}
         
         {/* Tile Navigation */}
-        {currentTiles.length > 1 && (
+        {currentTiles.length > 0 && (
           <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex flex-col items-center space-y-3 z-10">
-            <button
-              onClick={() => handleTileSwipe('down')}
-              disabled={currentTileIndex === 0}
-              className="p-3 bg-white/90 dark:bg-slate-800/90 backdrop-blur-xl rounded-2xl shadow-lg shadow-black/10 disabled:opacity-30 disabled:cursor-not-allowed border border-gray-200/50 dark:border-slate-700/50"
-            >
-              <ChevronUp className="w-5 h-5 text-gray-600 dark:text-slate-400" />
-            </button>
+            {/* Up Arrow - Previous Tile */}
+            {currentTiles.length > 1 && (
+              <button
+                onClick={() => handleTileSwipe('down')}
+                disabled={currentTileIndex === 0}
+                className="p-3 bg-white/90 dark:bg-slate-800/90 backdrop-blur-xl rounded-2xl shadow-lg shadow-black/10 disabled:opacity-30 disabled:cursor-not-allowed border border-gray-200/50 dark:border-slate-700/50"
+              >
+                <ChevronUp className="w-5 h-5 text-gray-600 dark:text-slate-400" />
+              </button>
+            )}
             
+            {/* Index/Search Button */}
             <button
               onClick={() => setShowSearchModal(true)}
+              onDoubleClick={() => setShowGlobalSearchModal(true)}
               className="text-sm font-semibold text-gray-600 dark:text-slate-400 bg-white/90 dark:bg-slate-800/90 backdrop-blur-xl px-4 py-2 rounded-2xl shadow-lg border border-gray-200/50 dark:border-slate-700/50 hover:bg-gray-50 dark:hover:bg-slate-700/50 transition-colors"
-              title="Tap to search tiles"
+              title="Tap to search in category, double-tap for global search"
             >
               {currentTileIndex + 1} / {currentTiles.length}
             </button>
             
-            <button
-              onClick={() => handleTileSwipe('up')}
-              disabled={currentTileIndex === currentTiles.length - 1}
-              className="p-3 bg-white/90 dark:bg-slate-800/90 backdrop-blur-xl rounded-2xl shadow-lg shadow-black/10 disabled:opacity-30 disabled:cursor-not-allowed border border-gray-200/50 dark:border-slate-700/50"
-            >
-              <ChevronDown className="w-5 h-5 text-gray-600 dark:text-slate-400" />
-            </button>
+            {/* Down Arrow - Next Tile */}
+            {currentTiles.length > 1 && (
+              <button
+                onClick={() => handleTileSwipe('up')}
+                disabled={currentTileIndex === currentTiles.length - 1}
+                className="p-3 bg-white/90 dark:bg-slate-800/90 backdrop-blur-xl rounded-2xl shadow-lg shadow-black/10 disabled:opacity-30 disabled:cursor-not-allowed border border-gray-200/50 dark:border-slate-700/50"
+              >
+                <ChevronDown className="w-5 h-5 text-gray-600 dark:text-slate-400" />
+              </button>
+            )}
           </div>
         )}
       </main>
@@ -496,6 +679,12 @@ const AppContent: React.FC = () => {
         onClose={() => setShowSearchModal(false)}
         onSelectTile={handleSearchSelect}
         categoryName={currentCategory?.name || 'Unknown'}
+      />
+
+      <GlobalSearchModal
+        isOpen={showGlobalSearchModal}
+        onClose={() => setShowGlobalSearchModal(false)}
+        onSelectTile={handleGlobalSearchSelect}
       />
 
       {/* Toast Notifications */}

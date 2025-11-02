@@ -35,6 +35,8 @@ const AppContent: React.FC = () => {
   const [pendingCategoryId, setPendingCategoryId] = useState<string | null>(null);
   const [unlockedCategories, setUnlockedCategories] = useState<Set<string>>(new Set());
   const [swipeDirection, setSwipeDirection] = useState<'up' | 'down' | null>(null);
+  const [dragState, setDragState] = useState({ deltaY: 0, isDragging: false });
+  const [isTransitioning, setIsTransitioning] = useState(false);
 
   // Toast system
   const { toasts, removeToast, success, error, info } = useToast();
@@ -79,8 +81,9 @@ const AppContent: React.FC = () => {
   };
 
   const handleTileSwipe = (direction: 'up' | 'down') => {
-    if (currentTiles.length === 0) return;
+    if (currentTiles.length === 0 || isTransitioning) return;
 
+    setIsTransitioning(true);
     setSwipeDirection(direction);
     
     if (direction === 'up') {
@@ -89,17 +92,27 @@ const AppContent: React.FC = () => {
       setCurrentTileIndex(Math.max(0, currentTileIndex - 1));
     }
     
-    // Reset direction after animation
-    setTimeout(() => setSwipeDirection(null), 300);
+    // Reset states after animation
+    setTimeout(() => {
+      setSwipeDirection(null);
+      setIsTransitioning(false);
+      setDragState({ deltaY: 0, isDragging: false });
+    }, 400);
   };
 
-  const { handlers: swipeHandlers } = useIOSSwipe({
+  const { handlers: swipeHandlers, dragState: swipeDragState } = useIOSSwipe({
     onSwipeLeft: () => handleCategorySwipe('right'),
     onSwipeRight: () => handleCategorySwipe('left'),
     onSwipeUp: () => handleTileSwipe('up'),
     onSwipeDown: () => handleTileSwipe('down'),
+    onDragUpdate: (deltaX: number, deltaY: number, isDragging: boolean) => {
+      // Only track vertical drag for tile transitions (prioritize larger movement)
+      if (Math.abs(deltaY) > Math.abs(deltaX) && Math.abs(deltaY) > 10) {
+        setDragState({ deltaY, isDragging });
+      }
+    },
     elasticityThreshold: 80,
-    snapThreshold: 60,
+    snapThreshold: 120,
   });
 
   const handlePasswordVerify = async (password: string): Promise<boolean> => {
@@ -294,73 +307,87 @@ const AppContent: React.FC = () => {
         </motion.div>
       </motion.header>
 
-      {/* Main Content Area - Scrollable with Swipe */}
+      {/* Main Content Area - Belt-style Card Container */}
       <main 
         {...swipeHandlers}
-        className="flex-1 overflow-hidden flex items-center justify-center p-6"
+        className="flex-1 overflow-hidden relative"
       >
-        <AnimatePresence mode="wait">
-          {currentTile ? (
-            <motion.div 
-              className="h-full relative"
-              key={currentTile.id}
-              variants={swipeDirection === 'up' ? cardAnimations.slideDown : 
-                       swipeDirection === 'down' ? cardAnimations.slideUp : 
-                       cardAnimations}
-              initial="initial"
-              animate="animate"
-              exit="exit"
+        {currentTiles.length > 0 ? (
+          <div className="absolute inset-0 flex items-center justify-center">
+            {/* Previous Card (shows when dragging up) */}
+            {currentTileIndex > 0 && (
+              <motion.div
+                className="absolute inset-6"
+                style={{
+                  y: dragState.isDragging && dragState.deltaY < 0 
+                    ? dragState.deltaY + 800 
+                    : 800,
+                  scale: dragState.isDragging && dragState.deltaY < 0 
+                    ? Math.min(1, 0.9 + (Math.abs(dragState.deltaY) / 800) * 0.1) 
+                    : 0.9,
+                  opacity: dragState.isDragging && dragState.deltaY < 0 
+                    ? Math.min(1, Math.abs(dragState.deltaY) / 400) 
+                    : 0,
+                  zIndex: 1,
+                }}
+                transition={dragState.isDragging ? { duration: 0 } : { type: "spring", damping: 35, stiffness: 600, mass: 0.4 }}
+              >
+                <TileCard
+                  tile={currentTiles[currentTileIndex - 1]}
+                  onEdit={handleEditTile}
+                  onToggleFavorite={toggleFavorite}
+                  onDelete={handleDeleteTile}
+                />
+              </motion.div>
+            )}
+            
+            {/* Current Card */}
+            <motion.div
+              className="absolute inset-6"
+              style={{
+                y: dragState.deltaY,
+                scale: dragState.isDragging ? Math.max(0.95, 1 - Math.abs(dragState.deltaY) * 0.0005) : 1,
+                opacity: dragState.isDragging ? Math.max(0.8, 1 - Math.abs(dragState.deltaY) * 0.001) : 1,
+                zIndex: 2,
+              }}
+              transition={dragState.isDragging ? { duration: 0 } : { type: "spring", damping: 35, stiffness: 600, mass: 0.4 }}
             >
               <TileCard
-                tile={currentTile}
+                tile={currentTiles[currentTileIndex]}
                 onEdit={handleEditTile}
                 onToggleFavorite={toggleFavorite}
                 onDelete={handleDeleteTile}
               />
-              
-              {/* iOS-style Tile Navigation */}
-              {currentTiles.length > 1 && (
-                <motion.div 
-                  className="absolute bottom-6 left-1/2 -translate-x-1/2 flex flex-col items-center space-y-3"
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ ...iosSpring.gentle, delay: 0.4 }}
-                >
-                  <motion.button
-                    variants={buttonAnimations}
-                    whileHover="hover"
-                    whileTap="tap"
-                    onClick={() => handleTileSwipe('down')}
-                    disabled={currentTileIndex === 0}
-                    className="p-3 bg-white/90 dark:bg-slate-800/90 backdrop-blur-xl rounded-2xl shadow-lg shadow-black/10 disabled:opacity-30 disabled:cursor-not-allowed border border-gray-200/50 dark:border-slate-700/50"
-                  >
-                    <ChevronUp className="w-5 h-5 text-gray-600 dark:text-slate-400" />
-                  </motion.button>
-                  
-                  <motion.div 
-                    className="text-sm font-semibold text-gray-600 dark:text-slate-400 bg-white/90 dark:bg-slate-800/90 backdrop-blur-xl px-4 py-2 rounded-2xl shadow-lg border border-gray-200/50 dark:border-slate-700/50"
-                    key={currentTileIndex}
-                    initial={{ scale: 0.9, opacity: 0 }}
-                    animate={{ scale: 1, opacity: 1 }}
-                    transition={iosSpring.bouncy}
-                  >
-                    {currentTileIndex + 1} / {currentTiles.length}
-                  </motion.div>
-                  
-                  <motion.button
-                    variants={buttonAnimations}
-                    whileHover="hover"
-                    whileTap="tap"
-                    onClick={() => handleTileSwipe('up')}
-                    disabled={currentTileIndex === currentTiles.length - 1}
-                    className="p-3 bg-white/90 dark:bg-slate-800/90 backdrop-blur-xl rounded-2xl shadow-lg shadow-black/10 disabled:opacity-30 disabled:cursor-not-allowed border border-gray-200/50 dark:border-slate-700/50"
-                  >
-                    <ChevronDown className="w-5 h-5 text-gray-600 dark:text-slate-400" />
-                  </motion.button>
-                </motion.div>
-              )}
             </motion.div>
-          ) : (
+            
+            {/* Next Card (shows when dragging down) */}
+            {currentTileIndex < currentTiles.length - 1 && (
+              <motion.div
+                className="absolute inset-6"
+                style={{
+                  y: dragState.isDragging && dragState.deltaY > 0 
+                    ? dragState.deltaY - 800 
+                    : -800,
+                  scale: dragState.isDragging && dragState.deltaY > 0 
+                    ? Math.min(1, 0.9 + (dragState.deltaY / 800) * 0.1) 
+                    : 0.9,
+                  opacity: dragState.isDragging && dragState.deltaY > 0 
+                    ? Math.min(1, dragState.deltaY / 400) 
+                    : 0,
+                  zIndex: 1,
+                }}
+                transition={dragState.isDragging ? { duration: 0 } : { type: "spring", damping: 35, stiffness: 600, mass: 0.4 }}
+              >
+                <TileCard
+                  tile={currentTiles[currentTileIndex + 1]}
+                  onEdit={handleEditTile}
+                  onToggleFavorite={toggleFavorite}
+                  onDelete={handleDeleteTile}
+                />
+              </motion.div>
+            )}
+          </div>
+        ) : (
             <motion.div 
               className="h-full flex flex-col items-center justify-center text-gray-500 dark:text-slate-400"
               variants={slideAnimations.slideInUp}
@@ -395,7 +422,48 @@ const AppContent: React.FC = () => {
               </motion.div>
             </motion.div>
           )}
-        </AnimatePresence>
+        
+        {/* iOS-style Tile Navigation */}
+        {currentTiles.length > 1 && (
+          <motion.div 
+            className="absolute bottom-6 left-1/2 -translate-x-1/2 flex flex-col items-center space-y-3 z-10"
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ ...iosSpring.gentle, delay: 0.4 }}
+          >
+            <motion.button
+              variants={buttonAnimations}
+              whileHover="hover"
+              whileTap="tap"
+              onClick={() => handleTileSwipe('down')}
+              disabled={currentTileIndex === 0}
+              className="p-3 bg-white/90 dark:bg-slate-800/90 backdrop-blur-xl rounded-2xl shadow-lg shadow-black/10 disabled:opacity-30 disabled:cursor-not-allowed border border-gray-200/50 dark:border-slate-700/50"
+            >
+              <ChevronUp className="w-5 h-5 text-gray-600 dark:text-slate-400" />
+            </motion.button>
+            
+            <motion.div 
+              className="text-sm font-semibold text-gray-600 dark:text-slate-400 bg-white/90 dark:bg-slate-800/90 backdrop-blur-xl px-4 py-2 rounded-2xl shadow-lg border border-gray-200/50 dark:border-slate-700/50"
+              key={currentTileIndex}
+              initial={{ scale: 0.9, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={iosSpring.bouncy}
+            >
+              {currentTileIndex + 1} / {currentTiles.length}
+            </motion.div>
+            
+            <motion.button
+              variants={buttonAnimations}
+              whileHover="hover"
+              whileTap="tap"
+              onClick={() => handleTileSwipe('up')}
+              disabled={currentTileIndex === currentTiles.length - 1}
+              className="p-3 bg-white/90 dark:bg-slate-800/90 backdrop-blur-xl rounded-2xl shadow-lg shadow-black/10 disabled:opacity-30 disabled:cursor-not-allowed border border-gray-200/50 dark:border-slate-700/50"
+            >
+              <ChevronDown className="w-5 h-5 text-gray-600 dark:text-slate-400" />
+            </motion.button>
+          </motion.div>
+        )}
       </main>
 
       {/* Modals */}

@@ -188,6 +188,33 @@ export const slideAnimations = {
   },
 };
 
+// Belt-style Card Animations for drag-to-transition
+export const beltAnimations = {
+  // Get current card animation properties
+  currentCard: (dragY: number, isDragging: boolean) => ({
+    y: dragY,
+    scale: isDragging ? Math.max(0.95, 1 - Math.abs(dragY) * 0.0005) : 1,
+    opacity: isDragging ? Math.max(0.7, 1 - Math.abs(dragY) * 0.002) : 1,
+    zIndex: 2,
+  }),
+  
+  // Get next card animation properties (appears from top when dragging down)
+  nextCard: (dragY: number, isDragging: boolean, screenHeight: number = 800) => ({
+    y: isDragging && dragY > 0 ? dragY - screenHeight : -screenHeight,
+    scale: isDragging && dragY > 0 ? Math.min(1, 0.9 + (dragY / screenHeight) * 0.1) : 0.9,
+    opacity: isDragging && dragY > 0 ? Math.min(1, dragY / (screenHeight * 0.5)) : 0,
+    zIndex: 1,
+  }),
+  
+  // Get previous card animation properties (appears from bottom when dragging up)
+  previousCard: (dragY: number, isDragging: boolean, screenHeight: number = 800) => ({
+    y: isDragging && dragY < 0 ? dragY + screenHeight : screenHeight,
+    scale: isDragging && dragY < 0 ? Math.min(1, 0.9 + (Math.abs(dragY) / screenHeight) * 0.1) : 0.9,
+    opacity: isDragging && dragY < 0 ? Math.min(1, Math.abs(dragY) / (screenHeight * 0.5)) : 0,
+    zIndex: 1,
+  }),
+};
+
 export const modalAnimations = {
   backdrop: {
     initial: { opacity: 0 },

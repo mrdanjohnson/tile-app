@@ -1,11 +1,12 @@
 import { useSwipeable, SwipeableHandlers } from 'react-swipeable';
-import { useRef, useCallback } from 'react';
+import { useRef, useCallback, useState } from 'react';
 
 interface SwipeConfig {
   onSwipeLeft?: () => void;
   onSwipeRight?: () => void;
   onSwipeUp?: () => void;
   onSwipeDown?: () => void;
+  onDragUpdate?: (deltaX: number, deltaY: number, isDragging: boolean) => void;
   elasticityThreshold?: number;
   momentumDecay?: number;
   snapThreshold?: number;
@@ -14,6 +15,11 @@ interface SwipeConfig {
 interface UseIOSSwipeReturn {
   handlers: SwipeableHandlers;
   isAtBoundary: (direction: 'left' | 'right' | 'up' | 'down') => boolean;
+  dragState: {
+    isDragging: boolean;
+    deltaX: number;
+    deltaY: number;
+  };
 }
 
 export const useIOSSwipe = (config: SwipeConfig): UseIOSSwipeReturn => {
@@ -22,6 +28,7 @@ export const useIOSSwipe = (config: SwipeConfig): UseIOSSwipeReturn => {
     onSwipeRight,
     onSwipeUp,
     onSwipeDown,
+    onDragUpdate,
     elasticityThreshold = 100,
     momentumDecay = 0.95,
     snapThreshold = 80,
@@ -38,6 +45,12 @@ export const useIOSSwipe = (config: SwipeConfig): UseIOSSwipeReturn => {
       up: false,
       down: false,
     },
+  });
+
+  const [dragState, setDragState] = useState({
+    isDragging: false,
+    deltaX: 0,
+    deltaY: 0,
   });
 
   const calculateElasticity = useCallback((distance: number, threshold: number): number => {
@@ -58,6 +71,12 @@ export const useIOSSwipe = (config: SwipeConfig): UseIOSSwipeReturn => {
       y: event.initial[1],
     };
     swipeState.current.velocity = { x: 0, y: 0 };
+    
+    setDragState({
+      isDragging: true,
+      deltaX: 0,
+      deltaY: 0,
+    });
   }, []);
 
   const handleSwiping = useCallback((event: any) => {
@@ -85,15 +104,32 @@ export const useIOSSwipe = (config: SwipeConfig): UseIOSSwipeReturn => {
     const elasticDeltaX = calculateElasticity(event.deltaX, elasticityThreshold);
     const elasticDeltaY = calculateElasticity(event.deltaY, elasticityThreshold);
 
-    // You could apply visual feedback here based on elastic deltas
-    // This is where you'd update element transforms for real-time feedback
-  }, [calculateElasticity, elasticityThreshold]);
+    // Update drag state for real-time feedback
+    setDragState({
+      isDragging: true,
+      deltaX: elasticDeltaX,
+      deltaY: elasticDeltaY,
+    });
+
+    // Call the onDragUpdate callback if provided
+    onDragUpdate?.(elasticDeltaX, elasticDeltaY, true);
+  }, [calculateElasticity, elasticityThreshold, onDragUpdate]);
 
   const handleSwipeEnd = useCallback((event: any) => {
     swipeState.current.isSwipeInProgress = false;
     
     const { velocity } = swipeState.current;
     const { deltaX, deltaY } = event;
+    
+    // Reset drag state
+    setDragState({
+      isDragging: false,
+      deltaX: 0,
+      deltaY: 0,
+    });
+
+    // Notify drag end
+    onDragUpdate?.(0, 0, false);
     
     // Enhanced momentum-based detection
     const velocityThreshold = 300; // pixels per second
@@ -122,7 +158,7 @@ export const useIOSSwipe = (config: SwipeConfig): UseIOSSwipeReturn => {
         onSwipeUp?.();
       }
     }
-  }, [snapThreshold, onSwipeLeft, onSwipeRight, onSwipeUp, onSwipeDown]);
+  }, [snapThreshold, onSwipeLeft, onSwipeRight, onSwipeUp, onSwipeDown, onDragUpdate]);
 
   const handlers = useSwipeable({
     onSwipeStart: handleSwipeStart,
@@ -145,5 +181,6 @@ export const useIOSSwipe = (config: SwipeConfig): UseIOSSwipeReturn => {
   return {
     handlers,
     isAtBoundary,
+    dragState,
   };
 };

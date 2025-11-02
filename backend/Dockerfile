@@ -13,11 +13,11 @@ RUN npm ci --only=production
 # Copy application files
 COPY . .
 
-# Create uploads directory
-RUN mkdir -p uploads
+# Create uploads directory structure 
+RUN mkdir -p uploads/images
 
 # Create data directory and set permissions
-RUN mkdir -p data && chmod 755 data
+RUN mkdir -p data && chmod 755 data && chmod 755 uploads && chmod 755 uploads/images
 
 # Expose port
 EXPOSE 3001

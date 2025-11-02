@@ -5,6 +5,7 @@ import { TileCard } from './components/TileCard';
 import { EditModal } from './components/EditModal';
 import { SettingsPanel } from './components/SettingsPanel';
 import { PasswordPrompt } from './components/PasswordPrompt';
+import { SearchModal } from './components/SearchModal';
 import { ToastContainer, useToast } from './components/Toast';
 import { useCardSwipe } from './hooks/useCardSwipe';
 import type { Tile } from './types';
@@ -33,6 +34,7 @@ const AppContent: React.FC = () => {
   const [pendingCategoryId, setPendingCategoryId] = useState<string | null>(null);
   const [unlockedCategories, setUnlockedCategories] = useState<Set<string>>(new Set());
   const [isTransitioning, setIsTransitioning] = useState(false);
+  const [showSearchModal, setShowSearchModal] = useState(false);
   const [dragState, setDragState] = useState({
     isDragging: false,
     deltaX: 0,
@@ -172,6 +174,12 @@ const AppContent: React.FC = () => {
       setCurrentTileIndex(0);
     }
     success('Tile deleted', 'The tile has been removed successfully.');
+  };
+
+  const handleSearchSelect = (tileIndex: number) => {
+    setCurrentTileIndex(tileIndex);
+    setShowSearchModal(false);
+    info('Tile found', `Jumped to tile ${tileIndex + 1}`);
   };
 
   const currentCategory = categories.find(c => c.id === currentCategoryId);
@@ -424,9 +432,13 @@ const AppContent: React.FC = () => {
               <ChevronUp className="w-5 h-5 text-gray-600 dark:text-slate-400" />
             </button>
             
-            <div className="text-sm font-semibold text-gray-600 dark:text-slate-400 bg-white/90 dark:bg-slate-800/90 backdrop-blur-xl px-4 py-2 rounded-2xl shadow-lg border border-gray-200/50 dark:border-slate-700/50">
+            <button
+              onClick={() => setShowSearchModal(true)}
+              className="text-sm font-semibold text-gray-600 dark:text-slate-400 bg-white/90 dark:bg-slate-800/90 backdrop-blur-xl px-4 py-2 rounded-2xl shadow-lg border border-gray-200/50 dark:border-slate-700/50 hover:bg-gray-50 dark:hover:bg-slate-700/50 transition-colors"
+              title="Tap to search tiles"
+            >
               {currentTileIndex + 1} / {currentTiles.length}
-            </div>
+            </button>
             
             <button
               onClick={() => handleTileSwipe('up')}
@@ -464,6 +476,14 @@ const AppContent: React.FC = () => {
           setShowPasswordPrompt(false);
           setPendingCategoryId(null);
         }}
+      />
+
+      <SearchModal
+        isOpen={showSearchModal}
+        tiles={currentTiles}
+        onClose={() => setShowSearchModal(false)}
+        onSelectTile={handleSearchSelect}
+        categoryName={currentCategory?.name || 'Unknown'}
       />
 
       {/* Toast Notifications */}

@@ -2,8 +2,9 @@ import React, { useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import { Heart, Edit2, ExternalLink, Eye, EyeOff, X } from 'lucide-react';
 import type { Tile } from '../types';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import { assetsBase } from '../config';
+import { cardAnimations, buttonAnimations, modalAnimations, iosSpring } from '../animations/springAnimations';
 
 interface TileCardProps {
   tile: Tile;
@@ -21,16 +22,31 @@ export const TileCard: React.FC<TileCardProps> = ({ tile, onEdit, onToggleFavori
       case 'image': {
         const content = tile.content as any;
         return (
-          <div className="flex flex-col items-center justify-center h-full">
-            <img
+          <motion.div 
+            className="flex flex-col items-center justify-center h-full"
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={iosSpring.gentle}
+          >
+            <motion.img
               src={`${assetsBase}${content.imagePath}`}
               alt={tile.title}
-              className="max-w-full max-h-[60vh] object-contain rounded-lg"
+              className="max-w-full max-h-[60vh] object-contain rounded-2xl shadow-lg"
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ ...iosSpring.default, delay: 0.1 }}
             />
             {content.caption && (
-              <p className="mt-4 text-sm text-gray-600 dark:text-slate-400">{content.caption}</p>
+              <motion.p 
+                className="mt-6 text-base text-gray-600 dark:text-slate-400 text-center max-w-md leading-relaxed"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ ...iosSpring.gentle, delay: 0.3 }}
+              >
+                {content.caption}
+              </motion.p>
             )}
-          </div>
+          </motion.div>
         );
       }
 
@@ -46,58 +62,100 @@ export const TileCard: React.FC<TileCardProps> = ({ tile, onEdit, onToggleFavori
       case 'link': {
         const content = tile.content as any;
         return (
-          <div className="flex flex-col items-center justify-center h-full space-y-4">
-            <a
+          <motion.div 
+            className="flex flex-col items-center justify-center h-full space-y-6"
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={iosSpring.gentle}
+          >
+            <motion.a
               href={content.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center space-x-2 text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
+              className="flex items-center space-x-3 text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300 p-4 bg-blue-50/50 dark:bg-blue-900/20 rounded-2xl backdrop-blur-sm border border-blue-200/30 dark:border-blue-800/30 transition-all duration-200"
+              whileHover={{ scale: 1.02, y: -2 }}
+              whileTap={{ scale: 0.98 }}
             >
               <ExternalLink className="w-6 h-6" />
-              <span className="text-lg">{content.title || content.url}</span>
-            </a>
+              <span className="text-lg font-medium">{content.title || content.url}</span>
+            </motion.a>
             {content.description && (
-              <p className="text-gray-600 dark:text-gray-400 text-center max-w-md">
+              <motion.p 
+                className="text-gray-600 dark:text-gray-400 text-center max-w-md leading-relaxed"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ ...iosSpring.gentle, delay: 0.2 }}
+              >
                 {content.description}
-              </p>
+              </motion.p>
             )}
-          </div>
+          </motion.div>
         );
       }
 
       case 'password': {
         const content = tile.content as any;
         return (
-          <div className="flex flex-col justify-center h-full space-y-4 max-w-md mx-auto">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Service</label>
-              <p className="mt-1 text-lg">{content.service}</p>
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Username</label>
-              <p className="mt-1 text-lg font-mono">{content.username}</p>
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Password</label>
-              <div className="flex items-center space-x-2">
-                <p className="mt-1 text-lg font-mono flex-1">
+          <motion.div 
+            className="flex flex-col justify-center h-full space-y-6 max-w-md mx-auto"
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={iosSpring.gentle}
+          >
+            <motion.div
+              initial={{ opacity: 0, x: -20 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ ...iosSpring.gentle, delay: 0.1 }}
+            >
+              <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Service</label>
+              <p className="text-xl font-medium text-gray-900 dark:text-slate-100">{content.service}</p>
+            </motion.div>
+            
+            <motion.div
+              initial={{ opacity: 0, x: -20 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ ...iosSpring.gentle, delay: 0.2 }}
+            >
+              <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Username</label>
+              <p className="text-lg font-mono text-gray-900 dark:text-slate-100 bg-gray-50/50 dark:bg-slate-800/50 p-3 rounded-xl border border-gray-200/50 dark:border-slate-700/50">
+                {content.username}
+              </p>
+            </motion.div>
+            
+            <motion.div
+              initial={{ opacity: 0, x: -20 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ ...iosSpring.gentle, delay: 0.3 }}
+            >
+              <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Password</label>
+              <div className="flex items-center space-x-3">
+                <p className="text-lg font-mono flex-1 text-gray-900 dark:text-slate-100 bg-gray-50/50 dark:bg-slate-800/50 p-3 rounded-xl border border-gray-200/50 dark:border-slate-700/50">
                   {showPassword ? content.password : '••••••••••'}
                 </p>
-                <button
+                <motion.button
                   onClick={() => setShowPassword(!showPassword)}
-                  className="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded"
+                  className="p-3 bg-gray-100/80 dark:bg-slate-700/80 backdrop-blur-sm rounded-xl border border-gray-200/50 dark:border-slate-600/50 transition-all duration-200"
+                  whileHover={{ scale: 1.05 }}
+                  whileTap={{ scale: 0.95 }}
                 >
                   {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
-                </button>
+                </motion.button>
               </div>
-            </div>
+            </motion.div>
+            
             {content.notes && (
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Notes</label>
-                <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">{content.notes}</p>
-              </div>
+              <motion.div
+                initial={{ opacity: 0, x: -20 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ ...iosSpring.gentle, delay: 0.4 }}
+              >
+                <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Notes</label>
+                <p className="text-sm text-gray-600 dark:text-gray-400 bg-gray-50/50 dark:bg-slate-800/50 p-3 rounded-xl border border-gray-200/50 dark:border-slate-700/50 leading-relaxed">
+                  {content.notes}
+                </p>
+              </motion.div>
             )}
-          </div>
+          </motion.div>
         );
       }
 
@@ -122,90 +180,155 @@ export const TileCard: React.FC<TileCardProps> = ({ tile, onEdit, onToggleFavori
 
   return (
     <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      className="relative w-full h-full bg-white dark:bg-slate-900 border dark:border-slate-700 rounded-lg shadow-lg p-6 overflow-auto"
+      variants={cardAnimations}
+      initial="initial"
+      animate="animate"
+      exit="exit"
+      whileHover="hover"
+      whileTap="tap"
+      className="relative w-full h-full bg-white/95 dark:bg-slate-800/95 backdrop-blur-xl border border-gray-200/50 dark:border-slate-600/50 rounded-3xl shadow-2xl shadow-black/5 dark:shadow-black/20 p-8 overflow-hidden"
     >
+      {/* iOS-style backdrop blur overlay */}
+      <div className="absolute inset-0 bg-gradient-to-br from-white/10 to-transparent dark:from-slate-700/10 dark:to-transparent rounded-3xl" />
+      
       {/* Header */}
-      <div className="flex items-start justify-between mb-6">
-        <div className="flex-1">
-          <h2 className="text-2xl font-bold text-gray-900 dark:text-slate-100">{tile.title}</h2>
+      <div className="relative flex items-start justify-between mb-8">
+        <div className="flex-1 pr-4">
+          <motion.h2 
+            className="text-3xl font-bold text-gray-900 dark:text-slate-100 leading-tight mb-3"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={iosSpring.gentle}
+          >
+            {tile.title}
+          </motion.h2>
           {tile.tags.length > 0 && (
-            <div className="flex flex-wrap gap-2 mt-2">
+            <motion.div 
+              className="flex flex-wrap gap-2"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ ...iosSpring.gentle, delay: 0.1 }}
+            >
               {tile.tags.map((tag, idx) => (
-                <span
+                <motion.span
                   key={idx}
-                  className="px-2 py-1 text-xs bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-300 rounded border dark:border-blue-800"
+                  initial={{ scale: 0, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  transition={{ ...iosSpring.bouncy, delay: 0.2 + idx * 0.05 }}
+                  className="px-3 py-1.5 text-sm font-medium bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300 rounded-full border border-blue-200/50 dark:border-blue-800/30 backdrop-blur-sm"
                 >
                   {tag}
-                </span>
+                </motion.span>
               ))}
-            </div>
+            </motion.div>
           )}
         </div>
-        <div className="flex items-center space-x-2">
-          <button
+        
+        <motion.div 
+          className="flex items-center space-x-3"
+          initial={{ opacity: 0, x: 20 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={iosSpring.gentle}
+        >
+          <motion.button
+            variants={buttonAnimations}
+            whileHover="hover"
+            whileTap="tap"
             onClick={() => onToggleFavorite(tile.id)}
-            className="p-2 hover:bg-gray-100 dark:hover:bg-slate-800 rounded-full transition-colors"
+            className="p-3 bg-white/90 dark:bg-slate-700/90 backdrop-blur-sm rounded-2xl shadow-lg shadow-black/5 dark:shadow-black/20 border border-gray-200/50 dark:border-slate-600/50 transition-all duration-200"
           >
             <Heart
-              className={`w-5 h-5 ${
+              className={`w-5 h-5 transition-all duration-200 ${
                 tile.favorite
-                  ? 'fill-red-500 text-red-500'
+                  ? 'fill-red-500 text-red-500 scale-110'
                   : 'text-gray-400 dark:text-slate-500'
               }`}
             />
-          </button>
-          <button
+          </motion.button>
+          
+          <motion.button
+            variants={buttonAnimations}
+            whileHover="hover"
+            whileTap="tap"
             onClick={() => onEdit(tile)}
-            className="p-2 hover:bg-gray-100 dark:hover:bg-slate-800 rounded-full transition-colors"
+            className="p-3 bg-white/90 dark:bg-slate-700/90 backdrop-blur-sm rounded-2xl shadow-lg shadow-black/5 dark:shadow-black/20 border border-gray-200/50 dark:border-slate-600/50 transition-all duration-200"
           >
             <Edit2 className="w-5 h-5 text-gray-600 dark:text-slate-400" />
-          </button>
-          <button
+          </motion.button>
+          
+          <motion.button
+            variants={buttonAnimations}
+            whileHover="hover"
+            whileTap="tap"
             onClick={() => setShowDeleteConfirm(true)}
-            className="p-2 hover:bg-red-100 dark:hover:bg-red-900/30 rounded-full transition-colors"
+            className="p-3 bg-red-50/90 dark:bg-red-900/30 backdrop-blur-sm rounded-2xl shadow-lg shadow-black/5 dark:shadow-black/20 border border-red-200/50 dark:border-red-800/30 transition-all duration-200 hover:bg-red-100/90 dark:hover:bg-red-900/40"
           >
             <X className="w-5 h-5 text-red-600 dark:text-red-400" />
-          </button>
-        </div>
+          </motion.button>
+        </motion.div>
       </div>
 
       {/* Content */}
-      <div className="flex-1">{renderContent()}</div>
+      <motion.div 
+        className="flex-1 relative"
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ ...iosSpring.gentle, delay: 0.2 }}
+      >
+        {renderContent()}
+      </motion.div>
 
       {/* Delete Confirmation Dialog */}
-      {showDeleteConfirm && (
-        <div className="absolute inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 rounded-lg">
-          <div className="bg-white dark:bg-slate-800 p-6 rounded-lg shadow-xl max-w-sm mx-4 border dark:border-slate-700">
-            <h3 className="text-lg font-semibold text-gray-900 dark:text-slate-100 mb-2">
-              Delete Tile?
-            </h3>
-            <p className="text-gray-600 dark:text-slate-400 mb-4">
-              Are you sure you want to delete "{tile.title}"? This action cannot be undone.
-              {tile.contentType === 'image' && ' The associated image file will also be deleted.'}
-            </p>
-            <div className="flex justify-end space-x-3">
-              <button
-                onClick={() => setShowDeleteConfirm(false)}
-                className="px-4 py-2 text-gray-600 dark:text-slate-400 hover:bg-gray-100 dark:hover:bg-slate-700 rounded-lg transition-colors"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={() => {
-                  onDelete(tile.id);
-                  setShowDeleteConfirm(false);
-                }}
-                className="px-4 py-2 bg-red-600 text-white hover:bg-red-700 rounded-lg transition-colors"
-              >
-                Delete
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <AnimatePresence>
+        {showDeleteConfirm && (
+          <motion.div 
+            className="absolute inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 rounded-3xl"
+            variants={modalAnimations.backdrop}
+            initial="initial"
+            animate="animate"
+            exit="exit"
+          >
+            <motion.div 
+              className="bg-white/95 dark:bg-slate-800/95 backdrop-blur-xl p-8 rounded-3xl shadow-2xl shadow-black/20 max-w-sm mx-6 border border-gray-200/50 dark:border-slate-700/50"
+              variants={modalAnimations.modal}
+              initial="initial"
+              animate="animate"
+              exit="exit"
+            >
+              <h3 className="text-xl font-bold text-gray-900 dark:text-slate-100 mb-3">
+                Delete Tile?
+              </h3>
+              <p className="text-gray-600 dark:text-slate-400 mb-6 leading-relaxed">
+                Are you sure you want to delete "{tile.title}"? This action cannot be undone.
+                {tile.contentType === 'image' && ' The associated image file will also be deleted.'}
+              </p>
+              <div className="flex justify-end space-x-3">
+                <motion.button
+                  variants={buttonAnimations}
+                  whileHover="hover"
+                  whileTap="tap"
+                  onClick={() => setShowDeleteConfirm(false)}
+                  className="px-6 py-3 text-gray-600 dark:text-slate-400 font-medium bg-gray-100/80 dark:bg-slate-700/80 backdrop-blur-sm rounded-2xl transition-all duration-200 hover:bg-gray-200/80 dark:hover:bg-slate-600/80"
+                >
+                  Cancel
+                </motion.button>
+                <motion.button
+                  variants={buttonAnimations}
+                  whileHover="hover"
+                  whileTap="tap"
+                  onClick={() => {
+                    onDelete(tile.id);
+                    setShowDeleteConfirm(false);
+                  }}
+                  className="px-6 py-3 bg-red-500 text-white font-medium rounded-2xl transition-all duration-200 hover:bg-red-600 shadow-lg shadow-red-500/20"
+                >
+                  Delete
+                </motion.button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </motion.div>
   );
 };

@@ -3,6 +3,7 @@ import { X } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import type { Tile } from '../types';
 import { tilesApi } from '../api';
+import { modalAnimations, buttonAnimations, iosSpring } from '../animations/springAnimations';
 
 interface EditModalProps {
   tile: Tile | null;
@@ -301,48 +302,71 @@ export const EditModal: React.FC<EditModalProps> = ({ tile, isOpen, categoryId, 
       {isOpen && (
         <>
           <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black bg-opacity-50 z-40"
+            variants={modalAnimations.backdrop}
+            initial="initial"
+            animate="animate"
+            exit="exit"
+            className="fixed inset-0 bg-black/40 backdrop-blur-sm z-40"
             onClick={onClose}
           />
           <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.95 }}
-            className="fixed inset-0 flex items-center justify-center p-4 z-50"
+            variants={modalAnimations.modal}
+            initial="initial"
+            animate="animate"
+            exit="exit"
+            className="fixed inset-0 flex items-center justify-center p-6 z-50"
           >
-            <div className="w-full max-w-2xl bg-white dark:bg-slate-900 rounded-lg shadow-xl overflow-hidden flex flex-col max-h-[90vh] border dark:border-slate-700"
-          >
+            <div className="w-full max-w-2xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl rounded-3xl shadow-2xl shadow-black/20 overflow-hidden flex flex-col max-h-[90vh] border border-gray-200/50 dark:border-slate-700/50">
+            
             {/* Header */}
-            <div className="flex items-center justify-between p-4 border-b border-gray-200 dark:border-slate-700">
-              <h2 className="text-xl font-bold text-gray-900 dark:text-slate-100">{tile ? 'Edit Tile' : 'New Tile'}</h2>
-              <button onClick={onClose} className="p-2 hover:bg-gray-100 dark:hover:bg-slate-800 rounded">
-                <X className="w-5 h-5 text-gray-600 dark:text-slate-400" />
-              </button>
+            <div className="flex items-center justify-between p-6 border-b border-gray-200/50 dark:border-slate-700/50 bg-white/50 dark:bg-slate-800/50 backdrop-blur-sm">
+              <motion.h2 
+                className="text-2xl font-bold text-gray-900 dark:text-slate-100"
+                initial={{ opacity: 0, x: -10 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={iosSpring.gentle}
+              >
+                {tile ? 'Edit Tile' : 'New Tile'}
+              </motion.h2>
+              <motion.button 
+                variants={buttonAnimations}
+                whileHover="hover"
+                whileTap="tap"
+                onClick={onClose} 
+                className="p-3 hover:bg-gray-100/80 dark:hover:bg-slate-800/80 rounded-2xl transition-all duration-200"
+              >
+                <X className="w-6 h-6 text-gray-600 dark:text-slate-400" />
+              </motion.button>
             </div>
 
             {/* Content */}
-            <div className="flex-1 overflow-y-auto p-4 space-y-4">
-              <div>
-                <label className="block text-sm font-medium mb-2">Title *</label>
+            <div className="flex-1 overflow-y-auto p-6 space-y-6">
+              <motion.div
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ ...iosSpring.gentle, delay: 0.1 }}
+              >
+                <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3">Title *</label>
                 <input
                   type="text"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg dark:bg-gray-700"
+                  className="w-full px-4 py-3 border border-gray-300/50 dark:border-gray-600/50 rounded-2xl bg-gray-50/50 dark:bg-gray-700/50 backdrop-blur-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-all duration-200"
                   placeholder="Tile title"
                   required
                 />
-              </div>
+              </motion.div>
 
-              <div>
-                <label className="block text-sm font-medium mb-2">Content Type</label>
+              <motion.div
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ ...iosSpring.gentle, delay: 0.2 }}
+              >
+                <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3">Content Type</label>
                 <select
                   value={contentType}
                   onChange={(e) => setContentType(e.target.value as Tile['contentType'])}
-                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg dark:bg-gray-700"
+                  className="w-full px-4 py-3 border border-gray-300/50 dark:border-gray-600/50 rounded-2xl bg-gray-50/50 dark:bg-gray-700/50 backdrop-blur-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-all duration-200 disabled:opacity-50"
                   disabled={!!tile}
                 >
                   <option value="text">Text (Markdown)</option>
@@ -351,37 +375,47 @@ export const EditModal: React.FC<EditModalProps> = ({ tile, isOpen, categoryId, 
                   <option value="password">Password</option>
                   <option value="memorization">Memorization</option>
                 </select>
-              </div>
+              </motion.div>
 
               {renderContentFields()}
 
-              <div>
-                <label className="block text-sm font-medium mb-2">Tags (comma-separated)</label>
+              <motion.div
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ ...iosSpring.gentle, delay: 0.4 }}
+              >
+                <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3">Tags (comma-separated)</label>
                 <input
                   type="text"
                   value={tags}
                   onChange={(e) => setTags(e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg dark:bg-gray-700"
+                  className="w-full px-4 py-3 border border-gray-300/50 dark:border-gray-600/50 rounded-2xl bg-gray-50/50 dark:bg-gray-700/50 backdrop-blur-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-all duration-200"
                   placeholder="tag1, tag2, tag3"
                 />
-              </div>
+              </motion.div>
             </div>
 
             {/* Footer */}
-            <div className="flex items-center justify-end space-x-3 p-4 border-t border-gray-200 dark:border-gray-700">
-              <button
+            <div className="flex items-center justify-end space-x-4 p-6 border-t border-gray-200/50 dark:border-gray-700/50 bg-white/50 dark:bg-slate-800/50 backdrop-blur-sm">
+              <motion.button
+                variants={buttonAnimations}
+                whileHover="hover"
+                whileTap="tap"
                 onClick={onClose}
-                className="px-4 py-2 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg"
+                className="px-6 py-3 text-gray-700 dark:text-gray-300 font-medium bg-gray-100/80 dark:bg-gray-700/80 hover:bg-gray-200/80 dark:hover:bg-gray-600/80 rounded-2xl transition-all duration-200"
               >
                 Cancel
-              </button>
-              <button
+              </motion.button>
+              <motion.button
+                variants={buttonAnimations}
+                whileHover="hover"
+                whileTap="tap"
                 onClick={handleSave}
                 disabled={loading || !title}
-                className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="px-6 py-3 bg-gradient-to-r from-blue-500 to-blue-600 text-white font-semibold rounded-2xl hover:from-blue-600 hover:to-blue-700 disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-blue-500/25 transition-all duration-200"
               >
                 {loading ? 'Saving...' : 'Save'}
-              </button>
+              </motion.button>
             </div>
             </div>
           </motion.div>

@@ -9,9 +9,13 @@ export const getApiConfig = () => {
   
   return {
     // API base URL for axios requests
+    // In production (containerized), nginx proxies /api to backend
+    // In development, connect directly to backend on port 3001
     apiBase: envApiUrl || (isProduction ? '/api' : `http://${currentHost}:3001/api`),
     
     // Base URL for static assets (images, uploads)
+    // In production (containerized), nginx proxies /uploads to backend
+    // In development, connect directly to backend on port 3001
     assetsBase: envAssetsUrl || (isProduction ? '' : `http://${currentHost}:3001`),
     
     // Backend port (useful for documentation)

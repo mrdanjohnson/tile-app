@@ -7,18 +7,19 @@ RUN npm install -g pnpm
 # Set working directory
 WORKDIR /app
 
-# Copy package files
-COPY package*.json ./
+# Copy package files first for better Docker layer caching
+COPY package.json ./
 COPY pnpm-lock.yaml ./
 
 # Install dependencies
-RUN pnpm install
+RUN pnpm install --frozen-lockfile
 
 # Copy source code
 COPY . .
 
-# Build the application
-RUN pnpm run build:prod
+# Clean any existing build artifacts and build the application
+RUN rm -rf dist node_modules/.vite-temp 2>/dev/null || true
+RUN pnpm run build:docker
 
 # Production stage
 FROM nginx:alpine AS production

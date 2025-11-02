@@ -35,16 +35,15 @@ app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', timestamp: new Date().toISOString() });
 });
 
-// Serve frontend static files in production
-if (IS_PRODUCTION) {
-  const frontendPath = path.join(__dirname, '../dist');
-  app.use(express.static(frontendPath));
-  
-  // Fallback to index.html for client-side routing
-  app.get('*', (req, res) => {
-    res.sendFile(path.join(frontendPath, 'index.html'));
+// In containerized environment, frontend is served by nginx
+// Backend only serves API endpoints
+app.get('/', (req, res) => {
+  res.json({ 
+    message: 'Tile App Backend API', 
+    version: '1.0.0',
+    endpoints: ['/api/tiles', '/api/categories', '/api/settings', '/api/health']
   });
-}
+});
 
 // Error handling middleware
 app.use((err, req, res, next) => {
@@ -62,8 +61,12 @@ async function startServer() {
     app.listen(PORT, '0.0.0.0', () => {
       console.log(`Server running on port ${PORT}`);
       console.log(`API available at http://localhost:${PORT}/api`);
+      console.log(`Uploads available at http://localhost:${PORT}/uploads`);
       if (IS_PRODUCTION) {
-        console.log(`Frontend available at http://localhost:${PORT}`);
+        console.log(`Backend running in production mode`);
+        console.log(`Frontend is served separately via nginx on port 80`);
+      } else {
+        console.log(`Backend running in development mode`);
       }
     });
   } catch (error) {

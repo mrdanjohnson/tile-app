@@ -6,10 +6,8 @@ import { EditModal } from './components/EditModal';
 import { SettingsPanel } from './components/SettingsPanel';
 import { PasswordPrompt } from './components/PasswordPrompt';
 import { ToastContainer, useToast } from './components/Toast';
-import { useIOSSwipe } from './hooks/useIOSSwipe';
+import { useCardSwipe } from './hooks/useCardSwipe';
 import type { Tile } from './types';
-import { motion, AnimatePresence } from 'framer-motion';
-import { slideAnimations, buttonAnimations, iosSpring, loadingAnimations, cardAnimations } from './animations/springAnimations';
 import './index.css';
 
 const AppContent: React.FC = () => {
@@ -34,9 +32,13 @@ const AppContent: React.FC = () => {
   const [showPasswordPrompt, setShowPasswordPrompt] = useState(false);
   const [pendingCategoryId, setPendingCategoryId] = useState<string | null>(null);
   const [unlockedCategories, setUnlockedCategories] = useState<Set<string>>(new Set());
-  const [swipeDirection, setSwipeDirection] = useState<'up' | 'down' | null>(null);
-  const [dragState, setDragState] = useState({ deltaY: 0, isDragging: false });
   const [isTransitioning, setIsTransitioning] = useState(false);
+  const [dragState, setDragState] = useState({
+    isDragging: false,
+    deltaX: 0,
+    deltaY: 0,
+    direction: null as string | null,
+  });
 
   // Toast system
   const { toasts, removeToast, success, error, info } = useToast();
@@ -84,7 +86,6 @@ const AppContent: React.FC = () => {
     if (currentTiles.length === 0 || isTransitioning) return;
 
     setIsTransitioning(true);
-    setSwipeDirection(direction);
     
     if (direction === 'up') {
       setCurrentTileIndex(Math.min(currentTiles.length - 1, currentTileIndex + 1));
@@ -92,27 +93,25 @@ const AppContent: React.FC = () => {
       setCurrentTileIndex(Math.max(0, currentTileIndex - 1));
     }
     
-    // Reset states after animation
+    // Reset transition state after animation
     setTimeout(() => {
-      setSwipeDirection(null);
       setIsTransitioning(false);
-      setDragState({ deltaY: 0, isDragging: false });
-    }, 400);
+    }, 300);
   };
 
-  const { handlers: swipeHandlers, dragState: swipeDragState } = useIOSSwipe({
+  const { swipeHandlers, dragOffset } = useCardSwipe({
     onSwipeLeft: () => handleCategorySwipe('right'),
     onSwipeRight: () => handleCategorySwipe('left'),
     onSwipeUp: () => handleTileSwipe('up'),
     onSwipeDown: () => handleTileSwipe('down'),
-    onDragUpdate: (deltaX: number, deltaY: number, isDragging: boolean) => {
-      // Only track vertical drag for tile transitions (prioritize larger movement)
-      if (Math.abs(deltaY) > Math.abs(deltaX) && Math.abs(deltaY) > 10) {
-        setDragState({ deltaY, isDragging });
-      }
+    onDragUpdate: (deltaX: number, deltaY: number, direction: string | null, isDragging: boolean) => {
+      setDragState({
+        isDragging,
+        deltaX,
+        deltaY,
+        direction,
+      });
     },
-    elasticityThreshold: 80,
-    snapThreshold: 120,
   });
 
   const handlePasswordVerify = async (password: string): Promise<boolean> => {
@@ -180,157 +179,92 @@ const AppContent: React.FC = () => {
 
   if (loading) {
     return (
-      <motion.div 
-        className="flex items-center justify-center h-screen bg-gradient-to-br from-gray-50 to-gray-100 dark:from-slate-950 dark:to-slate-900"
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={iosSpring.gentle}
-      >
-        <motion.div 
-          className="flex flex-col items-center space-y-4"
-          initial={{ scale: 0.9, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          transition={iosSpring.bouncy}
-        >
+      <div className="flex items-center justify-center h-screen bg-gradient-to-br from-gray-50 to-gray-100 dark:from-slate-950 dark:to-slate-900">
+        <div className="flex flex-col items-center space-y-4">
           <div className="w-16 h-16 bg-gradient-to-r from-blue-500 to-purple-600 rounded-2xl flex items-center justify-center shadow-lg">
-            <motion.div
-              className="w-8 h-8 border-3 border-white border-t-transparent rounded-full"
-              animate={{ rotate: 360 }}
-              transition={{
-                duration: 1,
-                repeat: Infinity,
-                ease: "linear",
-              }}
-            />
+            <div className="w-8 h-8 border-3 border-white border-t-transparent rounded-full animate-spin" />
           </div>
-          <motion.div 
-            className="text-xl font-semibold text-gray-700 dark:text-slate-300"
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ ...iosSpring.gentle, delay: 0.2 }}
-          >
+          <div className="text-xl font-semibold text-gray-700 dark:text-slate-300">
             Loading...
-          </motion.div>
-        </motion.div>
-      </motion.div>
+          </div>
+        </div>
+      </div>
     );
   }
 
   return (
-    <motion.div 
-      className="h-screen bg-gradient-to-br from-gray-50 via-white to-gray-100 dark:from-slate-950 dark:via-slate-900 dark:to-slate-800 overflow-hidden flex flex-col"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      transition={iosSpring.gentle}
-    >
+    <div className="h-screen bg-gradient-to-br from-gray-50 via-white to-gray-100 dark:from-slate-950 dark:via-slate-900 dark:to-slate-800 overflow-hidden flex flex-col">
       {/* Fixed Header */}
-      <motion.header 
-        className="bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl border-b border-gray-200/50 dark:border-slate-800/50 px-6 py-4 flex items-center justify-between relative z-10 shadow-lg shadow-black/5 dark:shadow-black/20 flex-shrink-0"
-        initial={{ y: -50, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        transition={iosSpring.default}
-      >
+      <header className="bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl border-b border-gray-200/50 dark:border-slate-800/50 px-6 py-4 flex items-center justify-between relative z-10 shadow-lg shadow-black/5 dark:shadow-black/20 flex-shrink-0">
         <div className="flex items-center space-x-6">
-          <motion.h1 
-            className="text-3xl font-bold bg-gradient-to-r from-gray-900 to-gray-700 dark:from-slate-100 dark:to-slate-300 bg-clip-text text-transparent"
-            initial={{ x: -20, opacity: 0 }}
-            animate={{ x: 0, opacity: 1 }}
-            transition={{ ...iosSpring.gentle, delay: 0.1 }}
-          >
+          <h1 className="text-3xl font-bold bg-gradient-to-r from-gray-900 to-gray-700 dark:from-slate-100 dark:to-slate-300 bg-clip-text text-transparent">
             Tiles
-          </motion.h1>
+          </h1>
           
-          <motion.div 
-            className="flex items-center space-x-3 bg-gray-50/80 dark:bg-slate-800/80 backdrop-blur-sm rounded-2xl px-4 py-2 border border-gray-200/50 dark:border-slate-700/50"
-            initial={{ scale: 0, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            transition={{ ...iosSpring.bouncy, delay: 0.2 }}
-          >
-            <motion.button
-              variants={buttonAnimations}
-              whileHover="hover"
-              whileTap="tap"
+          <div className="flex items-center space-x-3 bg-gray-50/80 dark:bg-slate-800/80 backdrop-blur-sm rounded-2xl px-4 py-2 border border-gray-200/50 dark:border-slate-700/50">
+            <button
               onClick={() => handleCategorySwipe('left')}
               className="p-2 hover:bg-white/80 dark:hover:bg-slate-700/80 rounded-xl transition-all duration-200"
             >
               <ChevronLeft className="w-5 h-5 text-gray-600 dark:text-slate-400" />
-            </motion.button>
+            </button>
             
-            <motion.span 
-              className="text-base font-semibold text-gray-700 dark:text-slate-300 min-w-[120px] text-center"
-              key={currentCategory?.id}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              transition={iosSpring.gentle}
-            >
+            <span className="text-base font-semibold text-gray-700 dark:text-slate-300 min-w-[120px] text-center">
               {currentCategory?.name || 'Unknown'}
-            </motion.span>
+            </span>
             
-            <motion.button
-              variants={buttonAnimations}
-              whileHover="hover"
-              whileTap="tap"
+            <button
               onClick={() => handleCategorySwipe('right')}
               className="p-2 hover:bg-white/80 dark:hover:bg-slate-700/80 rounded-xl transition-all duration-200"
             >
               <ChevronRight className="w-5 h-5 text-gray-600 dark:text-slate-400" />
-            </motion.button>
-          </motion.div>
+            </button>
+          </div>
         </div>
         
-        <motion.div 
-          className="flex items-center space-x-3"
-          initial={{ x: 20, opacity: 0 }}
-          animate={{ x: 0, opacity: 1 }}
-          transition={{ ...iosSpring.gentle, delay: 0.3 }}
-        >
-          <motion.button
-            variants={buttonAnimations}
-            whileHover="hover"
-            whileTap="tap"
+        <div className="flex items-center space-x-3">
+          <button
             onClick={handleNewTile}
             className="p-3 bg-gradient-to-r from-blue-500 to-blue-600 text-white rounded-2xl shadow-lg shadow-blue-500/25 hover:shadow-xl hover:shadow-blue-500/30 transition-all duration-200"
           >
             <Plus className="w-5 h-5" />
-          </motion.button>
+          </button>
           
-          <motion.button
-            variants={buttonAnimations}
-            whileHover="hover"
-            whileTap="tap"
+          <button
             onClick={() => setShowSettings(true)}
             className="p-3 bg-gray-100/80 dark:bg-slate-700/80 backdrop-blur-sm rounded-2xl border border-gray-200/50 dark:border-slate-600/50 shadow-sm hover:shadow-md transition-all duration-200"
           >
             <Settings className="w-5 h-5 text-gray-600 dark:text-slate-400" />
-          </motion.button>
-        </motion.div>
-      </motion.header>
+          </button>
+        </div>
+      </header>
 
-      {/* Main Content Area - Belt-style Card Container */}
+      {/* Main Content Area - Card Container */}
       <main 
         {...swipeHandlers}
-        className="flex-1 overflow-hidden relative"
+        className="flex-1 overflow-hidden relative touch-none"
+        style={{ touchAction: 'none' }}
       >
         {currentTiles.length > 0 ? (
           <div className="absolute inset-0 flex items-center justify-center">
             {/* Previous Card (shows when dragging up) */}
             {currentTileIndex > 0 && (
-              <motion.div
-                className="absolute inset-6"
+              <div
+                className="absolute transition-transform duration-300 ease-out"
                 style={{
-                  y: dragState.isDragging && dragState.deltaY < 0 
-                    ? dragState.deltaY + 800 
-                    : 800,
-                  scale: dragState.isDragging && dragState.deltaY < 0 
-                    ? Math.min(1, 0.9 + (Math.abs(dragState.deltaY) / 800) * 0.1) 
-                    : 0.9,
-                  opacity: dragState.isDragging && dragState.deltaY < 0 
-                    ? Math.min(1, Math.abs(dragState.deltaY) / 400) 
+                  left: '12px',
+                  right: '12px', 
+                  top: '12px',
+                  bottom: '12px',
+                  transform: dragState.isDragging && dragState.direction === 'up'
+                    ? `translateY(${dragState.deltaY + window.innerHeight}px)` 
+                    : `translateY(${window.innerHeight}px)`,
+                  opacity: dragState.isDragging && dragState.direction === 'up'
+                    ? Math.min(1, Math.abs(dragState.deltaY) / 200)
                     : 0,
                   zIndex: 1,
+                  pointerEvents: 'none',
                 }}
-                transition={dragState.isDragging ? { duration: 0 } : { type: "spring", damping: 35, stiffness: 600, mass: 0.4 }}
               >
                 <TileCard
                   tile={currentTiles[currentTileIndex - 1]}
@@ -338,19 +272,27 @@ const AppContent: React.FC = () => {
                   onToggleFavorite={toggleFavorite}
                   onDelete={handleDeleteTile}
                 />
-              </motion.div>
+              </div>
             )}
             
             {/* Current Card */}
-            <motion.div
-              className="absolute inset-6"
+            <div 
+              className="absolute transition-transform duration-300 ease-out"
               style={{
-                y: dragState.deltaY,
-                scale: dragState.isDragging ? Math.max(0.95, 1 - Math.abs(dragState.deltaY) * 0.0005) : 1,
-                opacity: dragState.isDragging ? Math.max(0.8, 1 - Math.abs(dragState.deltaY) * 0.001) : 1,
+                left: '12px',
+                right: '12px', 
+                top: '12px',
+                bottom: '12px',
+                transform: dragState.isDragging
+                  ? `translate(${dragState.deltaX}px, ${dragState.deltaY}px) scale(${Math.max(0.95, 1 - Math.abs(dragState.deltaX + dragState.deltaY) * 0.0003)})`
+                  : isTransitioning 
+                    ? 'scale(0.95)' 
+                    : 'scale(1)',
+                opacity: dragState.isDragging
+                  ? Math.max(0.8, 1 - Math.abs(dragState.deltaX + dragState.deltaY) * 0.001)
+                  : 1,
                 zIndex: 2,
               }}
-              transition={dragState.isDragging ? { duration: 0 } : { type: "spring", damping: 35, stiffness: 600, mass: 0.4 }}
             >
               <TileCard
                 tile={currentTiles[currentTileIndex]}
@@ -358,25 +300,26 @@ const AppContent: React.FC = () => {
                 onToggleFavorite={toggleFavorite}
                 onDelete={handleDeleteTile}
               />
-            </motion.div>
+            </div>
             
             {/* Next Card (shows when dragging down) */}
             {currentTileIndex < currentTiles.length - 1 && (
-              <motion.div
-                className="absolute inset-6"
+              <div
+                className="absolute transition-transform duration-300 ease-out"
                 style={{
-                  y: dragState.isDragging && dragState.deltaY > 0 
-                    ? dragState.deltaY - 800 
-                    : -800,
-                  scale: dragState.isDragging && dragState.deltaY > 0 
-                    ? Math.min(1, 0.9 + (dragState.deltaY / 800) * 0.1) 
-                    : 0.9,
-                  opacity: dragState.isDragging && dragState.deltaY > 0 
-                    ? Math.min(1, dragState.deltaY / 400) 
+                  left: '12px',
+                  right: '12px', 
+                  top: '12px',
+                  bottom: '12px',
+                  transform: dragState.isDragging && dragState.direction === 'down'
+                    ? `translateY(${dragState.deltaY - window.innerHeight}px)` 
+                    : `translateY(-${window.innerHeight}px)`,
+                  opacity: dragState.isDragging && dragState.direction === 'down'
+                    ? Math.min(1, dragState.deltaY / 200)
                     : 0,
                   zIndex: 1,
+                  pointerEvents: 'none',
                 }}
-                transition={dragState.isDragging ? { duration: 0 } : { type: "spring", damping: 35, stiffness: 600, mass: 0.4 }}
               >
                 <TileCard
                   tile={currentTiles[currentTileIndex + 1]}
@@ -384,85 +327,115 @@ const AppContent: React.FC = () => {
                   onToggleFavorite={toggleFavorite}
                   onDelete={handleDeleteTile}
                 />
-              </motion.div>
+              </div>
+            )}
+
+            {/* Category Navigation Cards */}
+            {/* Left Category (shows when dragging right) */}
+            {categories.findIndex(c => c.id === currentCategoryId) > 0 && (
+              <div
+                className="absolute transition-transform duration-300 ease-out"
+                style={{
+                  left: '12px',
+                  right: '12px', 
+                  top: '12px',
+                  bottom: '12px',
+                  transform: dragState.isDragging && dragState.direction === 'right'
+                    ? `translateX(${dragState.deltaX - window.innerWidth}px)` 
+                    : `translateX(-${window.innerWidth}px)`,
+                  opacity: dragState.isDragging && dragState.direction === 'right'
+                    ? Math.min(1, dragState.deltaX / 200)
+                    : 0,
+                  zIndex: 1,
+                  pointerEvents: 'none',
+                }}
+              >
+                <div className="h-full w-full bg-white/90 dark:bg-slate-800/90 backdrop-blur-xl rounded-3xl border border-gray-200/50 dark:border-slate-700/50 shadow-xl flex items-center justify-center">
+                  <div className="text-center">
+                    <ChevronLeft className="w-12 h-12 text-gray-400 dark:text-slate-500 mx-auto mb-4" />
+                    <div className="text-lg font-semibold text-gray-600 dark:text-slate-400">
+                      {categories[categories.findIndex(c => c.id === currentCategoryId) - 1]?.name}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Right Category (shows when dragging left) */}
+            {categories.findIndex(c => c.id === currentCategoryId) < categories.length - 1 && (
+              <div
+                className="absolute transition-transform duration-300 ease-out"
+                style={{
+                  left: '12px',
+                  right: '12px', 
+                  top: '12px',
+                  bottom: '12px',
+                  transform: dragState.isDragging && dragState.direction === 'left'
+                    ? `translateX(${dragState.deltaX + window.innerWidth}px)` 
+                    : `translateX(${window.innerWidth}px)`,
+                  opacity: dragState.isDragging && dragState.direction === 'left'
+                    ? Math.min(1, Math.abs(dragState.deltaX) / 200)
+                    : 0,
+                  zIndex: 1,
+                  pointerEvents: 'none',
+                }}
+              >
+                <div className="h-full w-full bg-white/90 dark:bg-slate-800/90 backdrop-blur-xl rounded-3xl border border-gray-200/50 dark:border-slate-700/50 shadow-xl flex items-center justify-center">
+                  <div className="text-center">
+                    <ChevronRight className="w-12 h-12 text-gray-400 dark:text-slate-500 mx-auto mb-4" />
+                    <div className="text-lg font-semibold text-gray-600 dark:text-slate-400">
+                      {categories[categories.findIndex(c => c.id === currentCategoryId) + 1]?.name}
+                    </div>
+                  </div>
+                </div>
+              </div>
             )}
           </div>
         ) : (
-            <motion.div 
-              className="h-full flex flex-col items-center justify-center text-gray-500 dark:text-slate-400"
-              variants={slideAnimations.slideInUp}
-              initial="initial"
-              animate="animate"
-              exit="exit"
-            >
-              <motion.div
-                className="text-center space-y-6"
-                initial={{ scale: 0.9, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                transition={iosSpring.gentle}
+          <div className="h-full flex flex-col items-center justify-center text-gray-500 dark:text-slate-400">
+            <div className="text-center space-y-6">
+              <div className="w-24 h-24 bg-gradient-to-br from-gray-200 to-gray-300 dark:from-slate-700 dark:to-slate-600 rounded-3xl flex items-center justify-center mx-auto">
+                <Plus className="w-12 h-12 text-gray-400 dark:text-slate-500" />
+              </div>
+              
+              <div>
+                <p className="text-2xl font-semibold mb-2">No tiles yet</p>
+                <p className="text-gray-400 dark:text-slate-500">Create your first tile to get started</p>
+              </div>
+              
+              <button
+                onClick={handleNewTile}
+                className="px-8 py-4 bg-gradient-to-r from-blue-500 to-blue-600 text-white font-semibold rounded-2xl shadow-lg shadow-blue-500/25 hover:shadow-xl hover:shadow-blue-500/30 transition-all duration-200"
               >
-                <div className="w-24 h-24 bg-gradient-to-br from-gray-200 to-gray-300 dark:from-slate-700 dark:to-slate-600 rounded-3xl flex items-center justify-center mx-auto">
-                  <Plus className="w-12 h-12 text-gray-400 dark:text-slate-500" />
-                </div>
-                
-                <div>
-                  <p className="text-2xl font-semibold mb-2">No tiles yet</p>
-                  <p className="text-gray-400 dark:text-slate-500">Create your first tile to get started</p>
-                </div>
-                
-                <motion.button
-                  variants={buttonAnimations}
-                  whileHover="hover"
-                  whileTap="tap"
-                  onClick={handleNewTile}
-                  className="px-8 py-4 bg-gradient-to-r from-blue-500 to-blue-600 text-white font-semibold rounded-2xl shadow-lg shadow-blue-500/25 hover:shadow-xl hover:shadow-blue-500/30 transition-all duration-200"
-                >
-                  Create First Tile
-                </motion.button>
-              </motion.div>
-            </motion.div>
-          )}
+                Create First Tile
+              </button>
+            </div>
+          </div>
+        )}
         
-        {/* iOS-style Tile Navigation */}
+        {/* Tile Navigation */}
         {currentTiles.length > 1 && (
-          <motion.div 
-            className="absolute bottom-6 left-1/2 -translate-x-1/2 flex flex-col items-center space-y-3 z-10"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ ...iosSpring.gentle, delay: 0.4 }}
-          >
-            <motion.button
-              variants={buttonAnimations}
-              whileHover="hover"
-              whileTap="tap"
+          <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex flex-col items-center space-y-3 z-10">
+            <button
               onClick={() => handleTileSwipe('down')}
               disabled={currentTileIndex === 0}
               className="p-3 bg-white/90 dark:bg-slate-800/90 backdrop-blur-xl rounded-2xl shadow-lg shadow-black/10 disabled:opacity-30 disabled:cursor-not-allowed border border-gray-200/50 dark:border-slate-700/50"
             >
               <ChevronUp className="w-5 h-5 text-gray-600 dark:text-slate-400" />
-            </motion.button>
+            </button>
             
-            <motion.div 
-              className="text-sm font-semibold text-gray-600 dark:text-slate-400 bg-white/90 dark:bg-slate-800/90 backdrop-blur-xl px-4 py-2 rounded-2xl shadow-lg border border-gray-200/50 dark:border-slate-700/50"
-              key={currentTileIndex}
-              initial={{ scale: 0.9, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              transition={iosSpring.bouncy}
-            >
+            <div className="text-sm font-semibold text-gray-600 dark:text-slate-400 bg-white/90 dark:bg-slate-800/90 backdrop-blur-xl px-4 py-2 rounded-2xl shadow-lg border border-gray-200/50 dark:border-slate-700/50">
               {currentTileIndex + 1} / {currentTiles.length}
-            </motion.div>
+            </div>
             
-            <motion.button
-              variants={buttonAnimations}
-              whileHover="hover"
-              whileTap="tap"
+            <button
               onClick={() => handleTileSwipe('up')}
               disabled={currentTileIndex === currentTiles.length - 1}
               className="p-3 bg-white/90 dark:bg-slate-800/90 backdrop-blur-xl rounded-2xl shadow-lg shadow-black/10 disabled:opacity-30 disabled:cursor-not-allowed border border-gray-200/50 dark:border-slate-700/50"
             >
               <ChevronDown className="w-5 h-5 text-gray-600 dark:text-slate-400" />
-            </motion.button>
-          </motion.div>
+            </button>
+          </div>
         )}
       </main>
 
@@ -495,7 +468,7 @@ const AppContent: React.FC = () => {
 
       {/* Toast Notifications */}
       <ToastContainer toasts={toasts} onRemove={removeToast} />
-    </motion.div>
+    </div>
   );
 };
 

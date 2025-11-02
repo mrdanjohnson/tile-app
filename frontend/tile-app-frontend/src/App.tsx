@@ -201,14 +201,19 @@ const AppContent: React.FC = () => {
   }
 
   return (
-    <div className="h-screen bg-gradient-to-br from-gray-50 via-white to-gray-100 dark:from-slate-950 dark:via-slate-900 dark:to-slate-800 overflow-hidden flex flex-col">
+    <div 
+      className="h-screen bg-gradient-to-br from-gray-50 via-white to-gray-100 dark:from-slate-950 dark:via-slate-900 dark:to-slate-800 overflow-hidden flex flex-col"
+      style={{
+        // iPhone-specific optimizations
+        WebkitOverflowScrolling: 'touch',
+        WebkitTapHighlightColor: 'transparent',
+        touchAction: 'pan-x pan-y',
+        willChange: 'transform', // Optimize for animations
+      }}
+    >
       {/* Fixed Header */}
       <header className="bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl border-b border-gray-200/50 dark:border-slate-800/50 px-6 py-4 flex items-center justify-between relative z-10 shadow-lg shadow-black/5 dark:shadow-black/20 flex-shrink-0">
-        <div className="flex items-center space-x-6">
-          <h1 className="text-3xl font-bold bg-gradient-to-r from-gray-900 to-gray-700 dark:from-slate-100 dark:to-slate-300 bg-clip-text text-transparent">
-            Tiles
-          </h1>
-          
+        <div className="flex items-center justify-center flex-1">
           <div className="flex items-center space-x-3 bg-gray-50/80 dark:bg-slate-800/80 backdrop-blur-sm rounded-2xl px-4 py-2 border border-gray-200/50 dark:border-slate-700/50">
             <button
               onClick={() => handleCategorySwipe('left')}
@@ -251,7 +256,14 @@ const AppContent: React.FC = () => {
       <main 
         {...swipeHandlers}
         className="flex-1 overflow-hidden relative touch-none"
-        style={{ touchAction: 'none' }}
+        style={{ 
+          touchAction: 'none',
+          WebkitUserSelect: 'none',
+          userSelect: 'none',
+          // Optimize for smooth animations on iPhone
+          willChange: 'transform',
+          transform: 'translateZ(0)', // Force hardware acceleration
+        }}
       >
         {currentTiles.length > 0 ? (
           <div className="absolute inset-0 flex items-center justify-center">

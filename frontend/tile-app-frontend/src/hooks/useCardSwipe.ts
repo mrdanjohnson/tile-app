@@ -26,6 +26,24 @@ interface UseCardSwipeReturn {
   dragOffset: { x: number; y: number };
 }
 
+// iPhone haptic feedback simulation
+const triggerHapticFeedback = (type: 'light' | 'medium' | 'heavy' = 'light') => {
+  // Check if device supports haptic feedback
+  if ('vibrate' in navigator) {
+    switch (type) {
+      case 'light':
+        navigator.vibrate(10);
+        break;
+      case 'medium':
+        navigator.vibrate(20);
+        break;
+      case 'heavy':
+        navigator.vibrate([10, 10, 30]);
+        break;
+    }
+  }
+};
+
 export const useCardSwipe = (
   handlers: SwipeHandlers,
   swipeThreshold: number = 80
@@ -55,6 +73,9 @@ export const useCardSwipe = (
   const handleStart = useCallback((clientX: number, clientY: number) => {
     if (swipeState.current.isDragging) return;
 
+    // Light haptic feedback on touch start
+    triggerHapticFeedback('light');
+
     swipeState.current = {
       isDragging: true,
       startX: clientX,
@@ -68,6 +89,9 @@ export const useCardSwipe = (
     const handleMove = (e: MouseEvent | TouchEvent) => {
       if (!swipeState.current.isDragging) return;
 
+      // Prevent iOS Safari from interfering
+      e.preventDefault();
+
       const clientX = 'touches' in e ? e.touches[0].clientX : e.clientX;
       const clientY = 'touches' in e ? e.touches[0].clientY : e.clientY;
 
@@ -75,6 +99,12 @@ export const useCardSwipe = (
       swipeState.current.currentY = clientY - swipeState.current.startY;
 
       const direction = getCurrentDirection(swipeState.current.currentX, swipeState.current.currentY);
+      
+      // Trigger haptic feedback when direction changes
+      if (direction !== swipeState.current.direction && direction !== null) {
+        triggerHapticFeedback('light');
+      }
+      
       swipeState.current.direction = direction;
 
       // Update drag offset for real-time feedback
@@ -108,6 +138,9 @@ export const useCardSwipe = (
 
       // Execute the appropriate handler
       if (swipeDirection) {
+        // Medium haptic feedback on successful swipe
+        triggerHapticFeedback('medium');
+        
         switch (swipeDirection) {
           case 'left':
             handlers.onSwipeLeft?.();
@@ -147,7 +180,7 @@ export const useCardSwipe = (
       document.removeEventListener('touchend', handleEnd);
     };
 
-    // Add global event listeners
+    // Add global event listeners with passive: false for iOS
     document.addEventListener('mousemove', handleMove);
     document.addEventListener('mouseup', handleEnd);
     document.addEventListener('touchmove', handleMove, { passive: false });

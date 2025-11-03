@@ -79,6 +79,11 @@ class OfflineDatabase {
           const imageStore = db.createObjectStore('imageCache', { keyPath: 'path' });
           imageStore.createIndex('timestamp', 'timestamp', { unique: false });
         }
+
+        // Password hashes for offline verification
+        if (!db.objectStoreNames.contains('passwordHashes')) {
+          db.createObjectStore('passwordHashes', { keyPath: 'categoryId' });
+        }
       };
     });
   }
@@ -308,11 +313,39 @@ class OfflineDatabase {
     });
   }
 
+  // Password hash operations for offline verification
+  async savePasswordHash(categoryId: string, passwordHash: string): Promise<void> {
+    const store = this.getStore('passwordHashes', 'readwrite');
+    return new Promise((resolve, reject) => {
+      const request = store.put({ categoryId, passwordHash, timestamp: Date.now() });
+      request.onsuccess = () => resolve();
+      request.onerror = () => reject(request.error);
+    });
+  }
+
+  async getPasswordHash(categoryId: string): Promise<string | null> {
+    const store = this.getStore('passwordHashes');
+    return new Promise((resolve, reject) => {
+      const request = store.get(categoryId);
+      request.onsuccess = () => resolve(request.result?.passwordHash || null);
+      request.onerror = () => reject(request.error);
+    });
+  }
+
+  async deletePasswordHash(categoryId: string): Promise<void> {
+    const store = this.getStore('passwordHashes', 'readwrite');
+    return new Promise((resolve, reject) => {
+      const request = store.delete(categoryId);
+      request.onsuccess = () => resolve();
+      request.onerror = () => reject(request.error);
+    });
+  }
+
   // Utility methods
   async clearAllData(): Promise<void> {
     if (!this.db) return;
     
-    const storeNames = ['tiles', 'categories', 'settings', 'offlineActions', 'syncMetadata', 'imageCache'];
+    const storeNames = ['tiles', 'categories', 'settings', 'offlineActions', 'syncMetadata', 'imageCache', 'passwordHashes'];
     const promises = storeNames.map(storeName => {
       const store = this.getStore(storeName, 'readwrite');
       return new Promise<void>((resolve, reject) => {

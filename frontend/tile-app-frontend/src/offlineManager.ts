@@ -2,6 +2,15 @@ import { tilesApi, categoriesApi, settingsApi } from './api';
 import { offlineDB, type OfflineAction, type SyncStatus } from './offlineDB';
 import type { Tile, Category, Settings, CreateTileDTO, CreateCategoryDTO } from './types';
 
+// Simple SHA256 implementation for password hashing (matching backend)
+async function sha256(message: string): Promise<string> {
+  const msgBuffer = new TextEncoder().encode(message);
+  const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
+  const hashArray = Array.from(new Uint8Array(hashBuffer));
+  const hashHex = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+  return hashHex;
+}
+
 class OfflineManager {
   private syncInProgress = false;
   private syncCallbacks: Array<(status: SyncStatus) => void> = [];
@@ -538,6 +547,43 @@ class OfflineManager {
     }
     
     await this.performSync();
+  }
+
+  // Password verification (works online and offline)
+  async verifyPassword(categoryId: string, password: string): Promise<boolean> {
+    try {
+      if (this.isOnline()) {
+        // Try online verification first
+        try {
+          const response = await categoriesApi.verifyPassword(categoryId, password);
+          const isValid = response.data.valid;
+          
+          // If valid, store the password hash for offline use
+          if (isValid) {
+            const passwordHash = await sha256(password);
+            await offlineDB.savePasswordHash(categoryId, passwordHash);
+          }
+          
+          return isValid;
+        } catch (error) {
+          console.warn('Online password verification failed, trying offline:', error);
+          // Fall through to offline verification
+        }
+      }
+
+      // Offline verification using stored hash
+      const storedHash = await offlineDB.getPasswordHash(categoryId);
+      if (!storedHash) {
+        console.warn('No stored password hash found for offline verification');
+        return false;
+      }
+
+      const inputHash = await sha256(password);
+      return inputHash === storedHash;
+    } catch (error) {
+      console.error('Password verification error:', error);
+      return false;
+    }
   }
 
   // Development/debugging methods

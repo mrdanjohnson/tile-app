@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { offlineManager } from './offlineManager';
-import { categoriesApi } from './api'; // Keep for password verification
+import { categoriesApi } from './api';
 import type { Tile, Category, Settings } from './types';
 
 interface AppContextType {
@@ -167,8 +167,7 @@ export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
 
   const verifyPassword = async (categoryId: string, password: string): Promise<boolean> => {
     try {
-      const response = await categoriesApi.verifyPassword(categoryId, password);
-      return response.data.valid;
+      return await offlineManager.verifyPassword(categoryId, password);
     } catch (err) {
       setError('Failed to verify password');
       return false;

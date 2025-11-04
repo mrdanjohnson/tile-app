@@ -1,0 +1,92 @@
+name: tile-app
+services:
+  tile-app:
+    container_name: tile-app-backend
+    image: tile-app-backend:latest
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    ports:
+      - target: 3001
+        published: "5424"
+        protocol: tcp
+    environment:
+      - NODE_ENV=production
+      - PORT=3001
+    volumes:
+      - type: volume
+        source: tile-app_backend_data
+        target: /app/data
+      - type: volume
+        source: tile-app_backend_uploads
+        target: /app/uploads
+    restart: unless-stopped
+    networks:
+      - tile-app-network
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3001/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  tile-app-frontend:
+    container_name: tile-app-frontend
+    image: tile-app-frontend:latest
+    build:
+      context: ./frontend/tile-app-frontend
+      dockerfile: Dockerfile
+    ports:
+      - target: 80
+        published: "5423"
+        protocol: tcp
+    depends_on:
+      - tile-app
+    restart: unless-stopped
+    networks:
+      - tile-app-network
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+networks:
+  tile-app-network:
+    driver: bridge
+
+volumes:
+  tile-app_backend_data:
+    driver: local
+  tile-app_backend_uploads:
+    driver: local
+
+x-casaos:
+  architectures:
+    - amd64
+    - arm64
+  main: tile-app-frontend
+  description:
+    en_us: A comprehensive tile-based content management application with mobile-first design, featuring swipe gestures and password-protected categories.
+  tagline:
+    en_us: Mobile-first tile content manager
+  developer: "Custom App"
+  author: Custom
+  icon: "https://cdn.jsdelivr.net/gh/IceWhaleTech/CasaOS-AppStore@main/Apps/jellyfin/icon.png"
+  thumbnail: "https://cdn.jsdelivr.net/gh/IceWhaleTech/CasaOS-AppStore@main/Apps/jellyfin/thumbnail.jpg"
+  title:
+    en_us: Tile Manager
+  category: "Media"
+  port_map: "5423"
+  scheme: http
+  store_app_id: tile-app
+  tips:
+    before_install:
+      en_us: |
+        Default settings:
+        - Frontend URL: http://your-server-ip:5423
+        - Backend API: http://your-server-ip:5424
+        - Data is persisted in Docker volumes
+        - Supports mobile swipe gestures
+        - Password-protected categories available

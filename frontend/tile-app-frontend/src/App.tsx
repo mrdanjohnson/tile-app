@@ -26,6 +26,8 @@ const AppContent: React.FC = () => {
     setCurrentCategoryId,
     setCurrentTileIndex,
     refreshTiles,
+    addTile,
+    updateTile,
     toggleFavorite,
     deleteTile,
     verifyPassword,
@@ -231,11 +233,39 @@ const AppContent: React.FC = () => {
     setShowEditModal(true);
   };
 
-  const handleSaveTile = async () => {
-    await refreshTiles();
+  const handleSaveTile = async (savedTileId?: string) => {
     setShowEditModal(false);
     setEditingTile(null);
+    
+    // Show success message immediately
     success('Tile saved', 'Your tile has been saved successfully!');
+    
+    // If we have a saved tile ID, navigate to it
+    if (savedTileId) {
+      // Small delay to allow the modal to close and state to update
+      setTimeout(() => {
+        // Get current tiles for this category
+        const categoryTiles = tiles.filter(t => t.categoryId === currentCategoryId);
+        const savedTileIndex = categoryTiles.findIndex(t => t.id === savedTileId);
+        
+        if (savedTileIndex !== -1) {
+          setCurrentTileIndex(savedTileIndex);
+          info('Navigated', `Jumped to your ${savedTileIndex !== currentTileIndex ? 'new' : 'updated'} tile`);
+        } else {
+          // Force a refresh and try again if tile not found immediately
+          refreshTiles().then(() => {
+            setTimeout(() => {
+              const refreshedTiles = tiles.filter(t => t.categoryId === currentCategoryId);
+              const foundIndex = refreshedTiles.findIndex(t => t.id === savedTileId);
+              if (foundIndex !== -1) {
+                setCurrentTileIndex(foundIndex);
+                info('Navigated', 'Jumped to your new tile');
+              }
+            }, 100);
+          });
+        }
+      }, 100);
+    }
   };
 
   const handleDeleteTile = async (id: string) => {
@@ -656,6 +686,8 @@ const AppContent: React.FC = () => {
           setEditingTile(null);
         }}
         onSave={handleSaveTile}
+        onAddTile={addTile}
+        onUpdateTile={updateTile}
       />
 
       <SettingsPanel

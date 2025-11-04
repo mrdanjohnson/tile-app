@@ -10,10 +10,20 @@ interface EditModalProps {
   isOpen: boolean;
   categoryId: string;
   onClose: () => void;
-  onSave: () => void;
+  onSave: (savedTileId?: string) => void;
+  onAddTile: (tile: Partial<Tile>) => Promise<Tile>;
+  onUpdateTile: (id: string, tile: Partial<Tile>) => Promise<Tile>;
 }
 
-export const EditModal: React.FC<EditModalProps> = ({ tile, isOpen, categoryId, onClose, onSave }) => {
+export const EditModal: React.FC<EditModalProps> = ({ 
+  tile, 
+  isOpen, 
+  categoryId, 
+  onClose, 
+  onSave, 
+  onAddTile, 
+  onUpdateTile 
+}) => {
   const [title, setTitle] = useState('');
   const [contentType, setContentType] = useState<Tile['contentType']>('text');
   const [tags, setTags] = useState('');
@@ -124,13 +134,17 @@ export const EditModal: React.FC<EditModalProps> = ({ tile, isOpen, categoryId, 
         tags: tags.split(',').map(t => t.trim()).filter(Boolean),
       };
 
+      let savedTile: Tile;
+
       if (tile) {
-        await tilesApi.update(tile.id, tileData);
+        // Editing existing tile
+        savedTile = await onUpdateTile(tile.id, tileData);
       } else {
-        await tilesApi.create(tileData as any);
+        // Creating new tile
+        savedTile = await onAddTile(tileData as any);
       }
 
-      onSave();
+      onSave(savedTile.id);
       onClose();
       resetForm();
     } catch (error) {

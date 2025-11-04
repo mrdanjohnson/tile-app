@@ -16,8 +16,8 @@ interface AppContextType {
   refreshTiles: () => Promise<void>;
   refreshCategories: () => Promise<void>;
   refreshSettings: () => Promise<void>;
-  addTile: (tile: Partial<Tile>) => Promise<void>;
-  updateTile: (id: string, tile: Partial<Tile>) => Promise<void>;
+  addTile: (tile: Partial<Tile>) => Promise<Tile>;
+  updateTile: (id: string, tile: Partial<Tile>) => Promise<Tile>;
   deleteTile: (id: string) => Promise<void>;
   toggleFavorite: (id: string) => Promise<void>;
   addCategory: (name: string, isProtected?: boolean, password?: string) => Promise<void>;
@@ -82,20 +82,22 @@ export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
     }
   };
 
-  const addTile = async (tile: Partial<Tile>) => {
+  const addTile = async (tile: Partial<Tile>): Promise<Tile> => {
     try {
-      await offlineManager.createTile(tile as any);
+      const createdTile = await offlineManager.createTile(tile as any);
       await refreshTiles();
+      return createdTile;
     } catch (err) {
       setError('Failed to create tile');
       throw err;
     }
   };
 
-  const updateTile = async (id: string, tile: Partial<Tile>) => {
+  const updateTile = async (id: string, tile: Partial<Tile>): Promise<Tile> => {
     try {
-      await offlineManager.updateTile(id, tile);
+      const updatedTile = await offlineManager.updateTile(id, tile);
       await refreshTiles();
+      return updatedTile;
     } catch (err) {
       setError('Failed to update tile');
       throw err;

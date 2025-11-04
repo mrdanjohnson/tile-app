@@ -1,0 +1,94 @@
+{
+  "version": "3.8",
+  "name": "tile-app",
+  "services": {
+    "tile-app-backend": {
+      "image": "tile-app-backend:latest",
+      "container_name": "tile-app-backend",
+      "restart": "unless-stopped",
+      "ports": [
+        "5424:3001"
+      ],
+      "environment": {
+        "NODE_ENV": "production",
+        "PORT": "3001"
+      },
+      "volumes": [
+        "tile-app_backend_data:/app/data",
+        "tile-app_backend_uploads:/app/uploads"
+      ],
+      "networks": [
+        "tile-app-network"
+      ],
+      "healthcheck": {
+        "test": ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3001/api/health"],
+        "interval": "10s",
+        "timeout": "5s",
+        "retries": 5,
+        "start_period": "20s"
+      }
+    },
+    "tile-app-frontend": {
+      "image": "tile-app-frontend:latest", 
+      "container_name": "tile-app-frontend",
+      "restart": "unless-stopped",
+      "ports": [
+        "5423:80"
+      ],
+      "depends_on": [
+        "tile-app-backend"
+      ],
+      "networks": [
+        "tile-app-network"
+      ],
+      "healthcheck": {
+        "test": ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost/"],
+        "interval": "30s", 
+        "timeout": "10s",
+        "retries": 3,
+        "start_period": "40s"
+      }
+    }
+  },
+  "networks": {
+    "tile-app-network": {
+      "driver": "bridge"
+    }
+  },
+  "volumes": {
+    "tile-app_backend_data": {
+      "driver": "local"
+    },
+    "tile-app_backend_uploads": {
+      "driver": "local"
+    }
+  },
+  "x-casaos": {
+    "architectures": ["amd64", "arm64"],
+    "main": "tile-app-frontend",
+    "description": {
+      "en_us": "A comprehensive tile-based content management application with mobile-first design, featuring swipe gestures and password-protected categories. Supports images, text, links, passwords, and memorization content. Features offline support and real-time sync."
+    },
+    "tagline": {
+      "en_us": "Mobile-first tile content manager with offline support"
+    },
+    "developer": "Custom Developer",
+    "author": "Tile App Team",
+    "icon": "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjQiIGhlaWdodD0iNjQiIHZpZXdCb3g9IjAgMCA2NCA2NCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTIiIGZpbGw9IiM0Yjc2ODgiLz4KPHJlY3QgeD0iOCIgeT0iOCIgd2lkdGg9IjIwIiBoZWlnaHQ9IjIwIiByeD0iNCIgZmlsbD0iI2ZmZmZmZiIvPgo8cmVjdCB4PSIzNiIgeT0iOCIgd2lkdGg9IjIwIiBoZWlnaHQ9IjIwIiByeD0iNCIgZmlsbD0iI2ZmZmZmZiIvPgo8cmVjdCB4PSI4IiB5PSIzNiIgd2lkdGg9IjIwIiBoZWlnaHQ9IjIwIiByeD0iNCIgZmlsbD0iI2ZmZmZmZiIvPgo8cmVjdCB4PSIzNiIgeT0iMzYiIHdpZHRoPSIyMCIgaGVpZ2h0PSIyMCIgcng9IjQiIGZpbGw9IiNmZmZmZmYiLz4KPC9zdmc+",
+    "thumbnail": "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjU2IiBoZWlnaHQ9IjE0NCIgdmlld0JveD0iMCAwIDI1NiAxNDQiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxyZWN0IHdpZHRoPSIyNTYiIGhlaWdodD0iMTQ0IiByeD0iMTIiIGZpbGw9IiM0Yjc2ODgiLz4KPHRleHQgeD0iMTI4IiB5PSI4MCIgZm9udC1mYW1pbHk9IkFyaWFsLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjI0IiBmb250LXdlaWdodD0iYm9sZCIgZmlsbD0iI2ZmZmZmZiIgdGV4dC1hbmNob3I9Im1pZGRsZSI+VGlsZSBNYW5hZ2VyPC90ZXh0Pgo8L3N2Zz4=",
+    "title": {
+      "en_us": "Tile Manager"
+    },
+    "category": "Content Management",
+    "port_map": "5423",
+    "scheme": "http",
+    "store_app_id": "tile-manager-custom",
+    "project_url": "https://github.com/your-repo/tile-app",
+    "screenshot_link": [],
+    "tips": {
+      "before_install": {
+        "en_us": "This app provides a tile-based content management system.\n\nDefault Access:\n- Frontend: http://YOUR_SERVER_IP:5423\n- Backend API: http://YOUR_SERVER_IP:5424\n\nFeatures:\n- Mobile-first swipe navigation\n- Password-protected categories\n- Offline support with sync\n- Multiple content types (images, text, links, passwords)\n- Dark/light themes"
+      }
+    }
+  }
+}

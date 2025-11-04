@@ -1,0 +1,44 @@
+version: "3.8"
+name: tile-manager
+services:
+  app:
+    image: tile-app-frontend:latest
+    container_name: tile-manager-frontend
+    restart: unless-stopped
+    ports:
+      - "5423:80"
+    depends_on:
+      - backend
+    networks:
+      - tile-manager-network
+    labels:
+      - "casaos.name=Tile Manager"
+      - "casaos.icon=https://cdn.jsdelivr.net/gh/IceWhaleTech/CasaOS-AppStore@main/Apps/File/filebrowser/icon.png"
+      - "casaos.description=Mobile-first tile content management system"
+      - "casaos.main=app"
+      - "casaos.url=http://localhost:5423"
+
+  backend:
+    image: tile-app-backend:latest 
+    container_name: tile-manager-backend
+    restart: unless-stopped
+    ports:
+      - "5424:3001"
+    environment:
+      - NODE_ENV=production
+      - PORT=3001
+    volumes:
+      - tile-manager-data:/app/data
+      - tile-manager-uploads:/app/uploads
+    networks:
+      - tile-manager-network
+
+networks:
+  tile-manager-network:
+    driver: bridge
+
+volumes:
+  tile-manager-data:
+    driver: local
+  tile-manager-uploads:
+    driver: local

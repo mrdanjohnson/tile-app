@@ -1,0 +1,69 @@
+[
+  {
+    "id": "demo-1",
+    "title": "Welcome to Tile Manager",
+    "categoryId": "default",
+    "contentType": "text",
+    "content": {
+      "markdown": "# Welcome!\n\nThis is a **Tile Manager** demo tile. You can:\n\n- Create tiles with different content types\n- Organize them into categories\n- Use swipe gestures to navigate\n- Protect sensitive categories with passwords\n\nTry swiping up/down to see more tiles, or left/right to change categories!"
+    },
+    "favorite": true,
+    "tags": [
+      "welcome",
+      "intro"
+    ],
+    "createdAt": "2025-10-30T23:00:00.000Z",
+    "updatedAt": "2025-10-30T23:00:00.000Z"
+  },
+  {
+    "id": "demo-2",
+    "title": "Example Link",
+    "categoryId": "default",
+    "contentType": "link",
+    "content": {
+      "url": "https://github.com",
+      "title": "GitHub",
+      "description": "Example of a link tile - opens in new tab"
+    },
+    "favorite": false,
+    "tags": [
+      "demo",
+      "link"
+    ],
+    "createdAt": "2025-10-30T23:01:00.000Z",
+    "updatedAt": "2025-10-30T23:01:00.000Z"
+  },
+  {
+    "id": "demo-3",
+    "title": "Markdown Example",
+    "categoryId": "default",
+    "contentType": "text",
+    "content": {
+      "markdown": "## Markdown Support\n\n### Features\n- **Bold** and *italic* text\n- Code blocks\n- Lists\n- Headers\n\n```javascript\nconst greeting = 'Hello, World!';\nconsole.log(greeting);\n```\n\nMarkdown makes it easy to format text!"
+    },
+    "favorite": false,
+    "tags": [
+      "markdown",
+      "demo"
+    ],
+    "createdAt": "2025-10-30T23:02:00.000Z",
+    "updatedAt": "2025-10-30T23:02:00.000Z"
+  },
+  {
+    "id": "demo-4",
+    "title": "Memorization Example",
+    "categoryId": "default",
+    "contentType": "memorization",
+    "content": {
+      "title": "Quote",
+      "text": "The only way to do great work is to love what you do.\n\n- Steve Jobs"
+    },
+    "favorite": true,
+    "tags": [
+      "quote",
+      "inspiration"
+    ],
+    "createdAt": "2025-10-30T23:03:00.000Z",
+    "updatedAt": "2025-10-30T23:03:00.000Z"
+  },
+]

@@ -1,0 +1,100 @@
+version: '3.8'
+
+services:
+  backend:
+    image: mrdanjohnson/tile-app-backend:latest
+    build: 
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: tile-app-backend
+    ports:
+      - "3001:3001"
+    environment:
+      - NODE_ENV=production
+      - PORT=3001
+    volumes:
+      - backend_data:/app/data
+      - backend_uploads:/app/uploads
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3001/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    networks:
+      - tile-app-network
+    labels:
+      # CasaOS Labels
+      casaos.name: "Tile Manager Backend"
+      casaos.description: "Backend API server for Tile Manager"
+      casaos.category: "Productivity"
+      casaos.icon: "https://cdn.jsdelivr.net/gh/walkxcode/dashboard-icons/svg/bookstack.svg"
+      casaos.port: "3001"
+      casaos.scheme: "http"
+      casaos.index: "/api/health"
+      # Docker Labels  
+      org.label-schema.name: "Tile Manager Backend"
+      org.label-schema.description: "Node.js backend for tile-based content management"
+      org.label-schema.version: "1.0.0"
+      org.label-schema.schema-version: "1.0"
+
+  frontend:
+    image: mrdanjohnson/tile-app-frontend:latest
+    build:
+      context: ./frontend/tile-app-frontend
+      dockerfile: Dockerfile
+    container_name: tile-app-frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    networks:
+      - tile-app-network
+    labels:
+      # CasaOS Labels
+      casaos.name: "Tile Manager"
+      casaos.description: "Modern tile-based content management system with swipe navigation"
+      casaos.category: "Productivity"
+      casaos.icon: "https://cdn.jsdelivr.net/gh/walkxcode/dashboard-icons/svg/bookstack.svg"
+      casaos.port: "3000"
+      casaos.scheme: "http"
+      casaos.index: "/"
+      casaos.main: "true"
+      # Additional CasaOS metadata
+      casaos.author: "Tile Manager Team"
+      casaos.thumbnail: "https://cdn.jsdelivr.net/gh/walkxcode/dashboard-icons/svg/bookstack.svg"
+      casaos.tips: "Default setup with demo content. Create your own tiles and categories!"
+      casaos.title: "Tile Manager - Content Organization Made Simple"
+      # Docker Labels
+      org.label-schema.name: "Tile Manager Frontend"
+      org.label-schema.description: "React frontend for tile-based content management with swipe navigation"
+      org.label-schema.version: "1.0.0"
+      org.label-schema.schema-version: "1.0"
+
+volumes:
+  backend_data:
+    driver: local
+    labels:
+      casaos.name: "Tile Manager Data"
+      casaos.description: "Application data including tiles and categories"
+  backend_uploads:
+    driver: local
+    labels:
+      casaos.name: "Tile Manager Uploads"
+      casaos.description: "Uploaded images and media files"
+
+networks:
+  tile-app-network:
+    driver: bridge
+    labels:
+      casaos.name: "Tile Manager Network"
+      casaos.description: "Internal network for Tile Manager services"

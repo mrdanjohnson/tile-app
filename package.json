@@ -1,0 +1,12 @@
+{
+  "name": "tile-app",
+  "version": "1.0.0",
+  "description": "Tile-based content management application",
+  "scripts": {
+    "start": "cd backend && NODE_ENV=production node server.js",
+    "dev:backend": "cd backend && node server.js",
+    "dev:frontend": "cd frontend/tile-app-frontend && npm run dev",
+    "build": "cd frontend/tile-app-frontend && npm run build && cp -r dist ../../dist",
+    "install:all": "cd backend && npm install && cd ../frontend/tile-app-frontend && npm install"
+  }
+}

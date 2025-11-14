@@ -1,0 +1,53 @@
+{
+  "name": "Tile Manager",
+  "description": "Modern tile-based content management system with swipe navigation",
+  "icon": "https://cdn.jsdelivr.net/gh/walkxcode/dashboard-icons/svg/bookstack.svg",
+  "thumbnail": "https://cdn.jsdelivr.net/gh/walkxcode/dashboard-icons/svg/bookstack.svg",
+  "category": "Productivity",
+  "author": "Tile Manager Team",
+  "version": "1.0.0",
+  "compose_file": "docker-compose.casaos.yml",
+  "supported_architectures": ["amd64", "arm64"],
+  "main_container": "tile-app-frontend",
+  "port": 3000,
+  "scheme": "http",
+  "index": "/",
+  "tips": {
+    "before_install": [
+      "This will install Tile Manager, a modern content organization system",
+      "The application will be available on port 3000",
+      "Demo content is included to help you get started"
+    ],
+    "after_install": [
+      "Access Tile Manager at the provided URL",
+      "Start by exploring the demo tiles and categories", 
+      "Create your own tiles using the + button",
+      "Organize content into categories with optional password protection"
+    ]
+  },
+  "requirements": {
+    "memory": "256MB",
+    "storage": "100MB"
+  },
+  "features": [
+    "Tile-based content organization",
+    "Mobile-first design with swipe gestures", 
+    "Password-protected categories",
+    "Dark/Light theme support",
+    "Multiple content types (text, links, images, passwords)",
+    "Offline capability",
+    "Search and filtering",
+    "Auto-sync between devices"
+  ],
+  "screenshots": [
+    {
+      "title": "Main Interface",
+      "url": "https://cdn.jsdelivr.net/gh/walkxcode/dashboard-icons/svg/bookstack.svg"
+    }
+  ],
+  "links": {
+    "documentation": "https://github.com/mrdanjohnson/tile-app#readme",
+    "source": "https://github.com/mrdanjohnson/tile-app",
+    "issues": "https://github.com/mrdanjohnson/tile-app/issues"
+  }
+}

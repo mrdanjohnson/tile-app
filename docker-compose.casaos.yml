@@ -3,9 +3,6 @@ version: '3.8'
 services:
   backend:
     image: mrdanjohnson/tile-app-backend:latest
-    build: 
-      context: ./backend
-      dockerfile: Dockerfile
     container_name: tile-app-backend
     ports:
       - "3001:3001"
@@ -13,13 +10,13 @@ services:
       - NODE_ENV=production
       - PORT=3001
     volumes:
-      - backend_data:/app/data
-      - backend_uploads:/app/uploads
+      - /DATA/AppData/Tile-App/Data:/app/data
+      - /DATA/AppData/Tile-App/Uploads:/app/uploads
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3001/api/health"]
+      test: ["CMD-SHELL", "wget --quiet --tries=1 --spider http://localhost:3001/api/health || exit 1"]
       interval: 30s
-      timeout: 10s
+      timeout: 5s
       retries: 3
       start_period: 30s
     networks:
@@ -38,18 +35,16 @@ services:
       org.label-schema.description: "Node.js backend for tile-based content management"
       org.label-schema.version: "1.0.0"
       org.label-schema.schema-version: "1.0"
+      org.label-schema.url: "https://github.com/mrdanjohnson/tile-app"
+      org.label-schema.vcs-url: "https://github.com/mrdanjohnson/tile-app.git"
 
   frontend:
     image: mrdanjohnson/tile-app-frontend:latest
-    build:
-      context: ./frontend/tile-app-frontend
-      dockerfile: Dockerfile
     container_name: tile-app-frontend
     ports:
       - "3000:80"
     depends_on:
-      backend:
-        condition: service_healthy
+      - backend
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost/"]
@@ -79,18 +74,14 @@ services:
       org.label-schema.description: "React frontend for tile-based content management with swipe navigation"
       org.label-schema.version: "1.0.0"
       org.label-schema.schema-version: "1.0"
-
-volumes:
-  backend_data:
-    driver: local
-    labels:
-      casaos.name: "Tile Manager Data"
-      casaos.description: "Application data including tiles and categories"
-  backend_uploads:
-    driver: local
-    labels:
-      casaos.name: "Tile Manager Uploads"
-      casaos.description: "Uploaded images and media files"
+      org.label-schema.url: "https://github.com/mrdanjohnson/tile-app"
+      org.label-schema.vcs-url: "https://github.com/mrdanjohnson/tile-app.git"
+      org.label-schema.docker.cmd: "docker-compose up -d"
+      # Project Links
+      casaos.project.url: "https://github.com/mrdanjohnson/tile-app"
+      casaos.project.source: "https://github.com/mrdanjohnson/tile-app/tree/tile-app-public"
+      casaos.project.documentation: "https://github.com/mrdanjohnson/tile-app#readme"
+      casaos.project.issues: "https://github.com/mrdanjohnson/tile-app/issues"
 
 networks:
   tile-app-network:
